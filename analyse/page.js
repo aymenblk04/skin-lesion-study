@@ -159,7 +159,7 @@ const PAD = {
   // photo et réponses réunies par une régression logistique ; « sûres » : sans « a grossi » ni « a changé »
   auc: [['Réponses sûres', .843, .824, .863], ['Photo', .865, .847, .882], ['Photo et|réponses sûres', .910, .897, .924], ['Photo et|toutes les réponses', .939, .928, .950]],
   silence: [['Sexe', .665, 0], ['A grossi', .041, .323], ['A changé', .038, .321]],                 // non malins, malins
-  rates: [['Mélanome', 52, 43], ['Épidermoïde', 192, 90], ['Basocellulaire', 845, 313]],
+  rates: [['Mélanome', 52, 42, 46], ['Épidermoïde', 192, 87, 66], ['Basocellulaire', 845, 319, 151]],   // cas, ratés avec la photo, ratés avec photo + réponses sûres
   peau: [['Claire (1-2)', 1029], ['Mate (3-4)', 454], ['Foncée (5-6)', 11]] };
 let epo = 'petit', limite = SEUIL, deg = 'flou', don = 'age';
 const FPR = [], ordre = [...S].map((s, i) => [s, Y[i]]).sort((a, b) => b[0] - a[0]);
@@ -194,7 +194,8 @@ function graphes() {
   { const s = $('gsil'), w = s.clientWidth, h = s.clientHeight, X0 = 92, l = w - X0 - 95, H1 = h / 3; s.setAttribute('viewBox', `0 0 ${w} ${h}`);
     s.innerHTML = PAD.silence.map(([n, b, m], i) => { const y = i * H1 + 12; return TX(0, y + 27, n, 'start', 'b') + [[m, EM, 'cancers'], [b, IC, 'autres']].map(([v, c, t], j) => `<rect x="${X0}" y="${y + j * 24}" width="${Math.max(2, v / .7 * l)}" height="20" rx="3" fill="${c}"/>` + TX(X0 + v / .7 * l + 8, y + j * 24 + 15, i ? pc(v) : `${pc(v)} ${t}`, 'start', 'b')).join('') + `<rect x="0" y="${y}" width="${w}" height="46" fill="transparent" data-t="${n}\nSans réponse, cancers : ${fr(100 * m, 1)} %\nSans réponse, autres : ${fr(100 * b, 1)} %"/>` }).join(''); }
   const barres = (id, d, X0, max, txt, col) => { const s = $(id), w = s.clientWidth, h = s.clientHeight, p = h / d.length; s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.innerHTML = d.map(([n, v, t], i) => { const y = i * p + p / 2, L = Math.max(2, v / max * (w - X0 - 130)); return TX(0, y + 5, n, 'start', 'b') + `<rect x="${X0}" y="${y - 12}" width="${L}" height="24" rx="3" fill="${col}"/>` + TX(X0 + L + 8, y + 5, txt(v, t), 'start', 'b') }).join('') };
-  barres('gtyp', PAD.rates.map(([n, k, r]) => [n, r / k, `${r} sur ${k}`]), 104, .83, (v, t) => `${pc(v)}, ${t}`, EM);
+  { const s = $('gtyp'), w = s.clientWidth, h = s.clientHeight, X0 = 104, l = w - X0 - 130; s.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    s.innerHTML = PAD.rates.map(([n, k, a, b], i) => { const y = i * h / 3 + 12; return TX(0, y + 27, n, 'start', 'b') + [[a, GR, 'photo'], [b, EM, 'avec réponses']].map(([v, c, t], j) => `<rect x="${X0}" y="${y + j * 24}" width="${v / k / .9 * l}" height="20" rx="3" fill="${c}"/>` + TX(X0 + v / k / .9 * l + 8, y + j * 24 + 15, i ? pc(v / k) : `${pc(v / k)} ${t}`, 'start', 'b')).join('') + `<rect x="0" y="${y}" width="${w}" height="46" fill="transparent" data-t="${n}, ${k} cas\nRatés avec la photo : ${a}\nRatés avec les réponses : ${b}"/>` }).join(''); }
   barres('gpea', PAD.peau, 104, 1029, v => `${v.toLocaleString('fr-FR')} images`, GR);
   const moy = a => a.reduce((s, v) => s + v, 0) / a.length;
   if (DON.exp) {

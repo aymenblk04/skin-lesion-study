@@ -17,7 +17,8 @@
 - [x] Premiers résultats de ResNet-50 sur PAD-UFES-20
 - [x] Apport du questionnaire, sans les deux questions à risque
 - [ ] Un seul réseau pour la photo et le questionnaire, avec le réglage corrigé : **à relancer**
-- [ ] Cancers ratés par type, avec la nouvelle combinaison
+- [x] Cancers ratés par type
+- [ ] Améliorer la détection des mélanomes
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
 - [ ] Modèle branché dans l'appli
@@ -43,11 +44,20 @@ ResNet-50 sur les 2 298 photos de PAD-UFES-20, en validation croisée par patien
 
 Sur ces données, le questionnaire améliore donc la détection. Le score de la photo et les réponses sont réunis par une régression logistique.
 
+Cancers ratés, avec une limite réglée pour environ 10 % de fausses alertes :
+
+| Cancer | Photo seule | Photo + réponses sûres |
+|---|---|---|
+| Mélanome | 42 sur 52 | 46 sur 52 |
+| Carcinome épidermoïde | 87 sur 192 | 66 sur 192 |
+| Carcinome basocellulaire | 319 sur 845 | 151 sur 845 |
+| **Cancers repérés** | **58,9 %** | **75,8 %**, soit +17,0 points [+13,6 ; +20,3] |
+
 À lire avec prudence :
 
 - **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Savoir seulement si ces cases sont remplies donne déjà une AUC de 0,633. Les « réponses sûres » excluent ces deux questions ; la dernière ligne les contient.
 - **Choix fait après coup.** Cette combinaison a été testée après l'échec d'un premier réseau unique (AUC 0,871), dont la partie questionnaire apprenait trop lentement. À confirmer sur d'autres patients.
-- **Mélanomes.** Ce premier réseau en ratait 43 sur 52. À remesurer avec la nouvelle combinaison.
+- **Mélanomes.** Le modèle en rate 46 sur 52. Il ne doit pas être présenté comme un détecteur de mélanome.
 - **Peaux foncées.** 11 images seulement parmi celles dont la couleur de peau est connue : aucune conclusion possible.
 
 ## L'analyse interactive
