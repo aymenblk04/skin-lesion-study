@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Maquette appli peau</title>
+<meta name="claude:search" content="Maquette cliquable d'une appli mobile de recherche sur les lésions de la peau. On suit un guide photo animé, on répond à huit questions, puis on prévisualise quatre types de résultats, une analyse animée en cinq étapes et un résumé pour le médecin. Aucun modèle n'est branché. Fond blanc et aplats pêche, lésion dessinée en trame de points.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Jost:wght@500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffc49c;--card:#fff;--ink:#171a2e;--soft:#565b75;--line:#e3e4ec;--tint:#fff0e5;--blue:#2f5fd0;--hot:#c94f0c}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1060px;margin:auto;padding:16px 16px 48px;display:grid;gap:32px}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1fr) 390px;gap:72px;align-items:center;min-height:100vh}#app{order:2}}
+h1,h2,h3{font-family:Jost,sans-serif;font-weight:500;letter-spacing:-.015em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px);line-height:1.02;margin:0 0 18px}h2{font-size:28px;margin:0 0 12px}h3{font-size:19px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:60ch}strong{font-weight:600}ul{margin:0 0 12px;padding-left:20px}li{padding:2px 0}
+#app{background:var(--card);border-radius:28px;overflow:hidden;min-height:740px;display:flex;flex-direction:column;outline:0;box-shadow:0 18px 50px #7a35104d}
+#app .in{padding:22px;display:flex;flex-direction:column;flex:1}.push{margin-top:auto;padding-top:20px}
+.soft{color:var(--soft);font-size:14px}.name{color:var(--blue);font-weight:600;margin-bottom:6px}
+button,.btn{font:600 16px/1.25 Geist,system-ui,sans-serif;min-height:52px;border-radius:26px;border:1.5px solid #c9ccda;background:none;color:var(--ink);padding:12px 20px;cursor:pointer;display:flex;align-items:center;justify-content:center;width:100%;text-align:center}
+button:hover,.btn:hover{border-color:var(--ink)}.main{background:var(--ink);border-color:var(--ink);color:#fff}.main:hover{background:#2b3050}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+[aria-pressed=true]{border-color:var(--blue);background:#e9effc;color:#1d4096}
+.stack{display:grid;gap:10px}.top{display:flex;align-items:center;gap:16px;margin-bottom:22px}.top button{width:auto;min-height:44px;padding:8px 0;border:0;color:var(--soft)}
+.bar{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+input:not([type=file],[type=checkbox]),select,textarea{font:400 16px/1.4 Geist,system-ui,sans-serif;width:100%;min-height:52px;padding:12px 14px;border-radius:14px;border:1.5px solid #c9ccda;background:#fff;color:inherit}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.ck{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--tint);cursor:pointer}.ck input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+.pic{height:300px;overflow:hidden;background:var(--tint);flex:none}.pic canvas,.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.box{background:var(--tint);border-radius:16px;padding:14px 16px;margin-bottom:10px}.box p{margin:0}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);font-size:15px}dt,dd{border-top:1px solid var(--line);padding:7px 0;margin:0}dt{color:var(--soft);padding-right:14px}dd{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:13px;line-height:1.25;text-align:center}.scale div{padding-top:28px;position:relative;color:var(--soft)}
+.scale div::before{content:"";position:absolute;top:10px;left:0;right:0;height:8px;border-radius:4px;background:var(--c)}.scale .on{color:var(--ink);font-weight:600}.scale .on::after{content:"";position:absolute;top:3px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+.pic.q{height:180px}
+details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:44px;display:flex;align-items:center}a{color:var(--blue)}
+.steps{display:flex;gap:8px;margin-bottom:18px}.steps button{min-height:44px;width:44px;padding:0;border-radius:50%}.steps [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.link{min-height:44px;border:0;background:none;color:var(--soft);font:500 15px/1.25 Geist,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c9ccda}.link:hover{color:var(--ink)}.link:focus-within{outline:3px solid var(--blue);border-radius:12px}
+.dots{display:flex;margin-left:-12px}.dots button{width:36px;min-height:44px;border:0;padding:0;background:none;box-shadow:none}.dots button::before{content:'';width:10px;height:10px;border-radius:50%;background:#c9ccda}.dots [aria-pressed=true]::before{background:var(--blue);width:22px;border-radius:5px}#pts{cursor:pointer}
+.demo{display:grid;gap:8px;margin:0 0 24px}.demo button{border-color:#171a2e55;justify-content:flex-start}.demo [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+</style></head><body><main>
+<section id="app" tabindex="-1" aria-live="polite"></section>
+<section><h1>Maquette de l'appli</h1>
+<p><strong>Aucun modèle n'est branché.</strong> Le résultat affiché est celui que vous choisissez ici.</p>
+<h3>Voir un écran de résultat</h3><div class="demo" id="demo"></div>
+<p>La photo choisie reste dans ce navigateur : elle n'est envoyée nulle part.</p><p><a style="color:inherit" href="../etude/index.html">Lire l'étude des méthodes</a></p></section>
+</main>
+<script>{
+const $=q=>document.querySelector(q),app=$('#app');
+const YN=['Oui','Non','Je ne sais pas'];
+const Q=[
+ {k:'age',t:'Quel âge avez-vous ?',type:'num',y:"L'âge est joint aux photos qui servent à entraîner le modèle. C'est lui qui apprend si cette information est utile."},
+ {k:'region',t:'Où se trouve la lésion ?',type:'sel',o:['Visage','Cuir chevelu','Nez','Lèvre','Oreille','Cou','Poitrine','Abdomen','Dos','Bras','Avant-bras','Main','Cuisse','Jambe','Pied'],y:"Les carcinomes basocellulaires apparaissent surtout sur les zones exposées au soleil (visage, tête, cou, bras), mais ils peuvent apparaître partout."},
+ {k:'itch',t:'Est-ce que ça démange ?',s:'Démange',y:"Une tache qui démange fait partie des signes à montrer à un dermatologue."},{k:'grew',t:'Est-ce que ça a grossi ?',s:'A grossi',w:'elle a grossi',y:"Un changement de taille est un signe d'alerte du mélanome : c'est le E, pour « évolution », de la règle ABCDE."},
+ {k:'hurt',t:'Est-ce que ça fait mal ?',s:'Fait mal',y:"Ces cancers ne gênent souvent pas avant d'être assez grands. Ne pas avoir mal n'est donc pas rassurant."},{k:'changed',t:"Est-ce que l'aspect a changé ?",s:'A changé',w:'son aspect a changé',y:"Une forme ou une couleur qui change est un signe d'alerte, même sans douleur."},
+ {k:'bleed',t:'Est-ce que ça a saigné ?',s:'A saigné',w:'elle a saigné',y:"Une tache qui saigne, ou une plaie qui ne guérit pas, doit être montrée à un médecin."},{k:'elevation',t:'Est-ce en relief ?',s:'En relief',y:"Certains cancers de la peau forment une bosse, d'autres restent plats. Le relief seul ne suffit pas pour conclure."}];
+const TIPS=[
+ ['lumiere','De la lumière du jour',"Près d'une fenêtre, sans faire d'ombre."],
+ ['distance','À environ 20 cm',"Ni trop loin, ni trop près."],
+ ['net','Une image nette',"Touchez la lésion sur l'écran, puis ne bougez plus."],
+ ['cadre','La lésion au centre',"Demandez de l'aide si elle est difficile à atteindre."]];
+const CHECK=['La lésion est nette',"Il n'y a pas d'ombre dessus",'Elle est au centre et entière'];
+const R={
+ suspect:{n:'Signes suspects',t:'Faites examiner cette lésion',p:"Ce n'est pas un diagnostic : beaucoup de lésions signalées ne sont pas des cancers.",d:'Prenez rendez-vous avec un médecin.'},
+ doute:{n:'Le modèle ne sait pas',t:'Le modèle ne peut pas conclure',p:'Cette lésion est trop difficile à évaluer pour lui.',d:'Demandez un avis médical.'},
+ rien:{n:'Pas de signe suspect',t:'Aucun signe suspect repéré',p:"Cela n'exclut pas un cancer : le modèle peut se tromper.",d:'Consultez si la lésion change, saigne, grossit ou vous inquiète.'},
+ photo:{n:'Photo inexploitable',t:'La photo est à refaire',p:"Aucune analyse n'a été faite.",d:'Reprenez la photo à la lumière du jour, bien nette, la lésion au centre.'}};
+let S={i:0,tip:0,ck:[],tab:'photo',r:'suspect',a:{},m:{}},photo=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// Trame : la photo réduite à une grille de points, plus gros là où la peau est plus sombre.
+const edge=a=>62+11*Math.sin(3*a+1)+7*Math.sin(5*a);
+const dark=(x,y)=>{const q=Math.hypot(x/1.12,y)/edge(Math.atan2(y,x/1.12));return q<1?.62+.38*Math.max(0,1-Math.hypot(x+16,y-10)/62):Math.max(0,.62-(q-1)*3.2)};
+const heat=(x,y)=>Math.exp(-((x+20)**2+(y-12)**2)/1500);
+const C1='#171a2e',PALE='#e9b594',BL='#2f5fd0',OR='#c94f0c',cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm=v=>{v=cl(v);return v*v*(3-2*v)};
+let raf,T1=1;
+const mode=()=>S.i===1&&!photo?TIPS[S.tip][0]:S.i>LAST?S.tab:S.i>1&&S.i<Q.length+2?Q[S.i-2].k:'photo';
+const DUR={lumiere:2600,distance:2600,net:2600,cadre:2600,photo:900,contour:2200,filtre:7000,zones:1800,reponses:2600,itch:3600,grew:3600,hurt:3600,changed:3600,bleed:3600,elevation:2600};
+function dot(g,x,y,q,c){if(q<=0)return;g.fillStyle=c;g.beginPath();g.arc(x,y,q,0,6.3);g.fill()}
+// t va de 0 à 1 ; à t = 1, chaque dessin est complet et reste lisible sans animation
+function paint(){const c=$('#pts');if(!c)return;const w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1,m=mode(),t=T1;
+ if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+ const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.translate(w/2,h/2);
+ const small=S.i>1&&S.i<=LAST,Z=small?.72:1,G=small?7.5:9,nx=Math.ceil(w/2/G),ny=Math.ceil(h/2/G);
+if(S.i===1&&!photo)return tip(g,w,h,m,t);
+ if(m==='reponses')return answers(g,w,h,t);
+ if(m==='elevation')return relief(g,w,t);
+ let z=Z,dx=0;if(m==='grew')z=Z*(.45+.65*sm(t*1.25));if(m==='itch')dx=t<1?Math.sin(t*90)*3*(1-t):0;
+ const cols=2*nx+1,rows=2*ny+1,at=Math.floor(t*cols*Math.ceil(rows/3));
+ for(let i=-nx;i<=nx;i++)for(let j=-ny;j<=ny;j++){const x=i*G,y=j*G;let d=dark((x-dx)/z,y/z),q=1+3.6*(G/9)*d,col=d>.05?C1:PALE;
+  if(m==='photo')q=1+3.6*d*(S.i>1&&S.i<=LAST?1:cl((t*(w+80)-(x+w/2))/60));
+  else if(m==='contour'){if(d<.6)col=PALE}
+  else if(m==='zones'){const e=heat(x,y);if(sm(t*1.6-Math.hypot(x+20,y-12)/260)>.5)col=e>.55?OR:e>.2?'#ee8a4c':'#9db4ea'}
+  else if(m==='filtre'){const row=Math.floor((j+ny)/3),done=row*cols+(i+nx)<at||t>=1;if(done){const e=Math.abs(dark(x+G,y)-dark(x-G,y));q=1+5*e;col=e>.12?BL:PALE}}
+  else if(m==='changed'&&d>.3){const e=sm(t*1.6-.3),u=heat(x/z+18,y/z+8);if(u>.45&&e>.5)col=OR;q*=1+.25*e*(x>0?1:-.3)}
+  dot(g,x+dx*(d>.3),y,q,col)}
+ if(m==='contour'){g.strokeStyle=BL;g.lineWidth=3;g.beginPath();for(let a=0;a<=6.3*sm(t);a+=.05){const q=edge(a)+5;g.lineTo(q*Math.cos(a)*1.12,q*Math.sin(a))}if(t>=1)g.closePath();g.stroke()}
+ if(m==='filtre'&&t<1){const row=Math.floor(at/cols),col=at%cols;g.strokeStyle=OR;g.lineWidth=3;g.strokeRect((col-nx-1.5)*G,(row*3-ny-.5)*G,G*3,G*3)}
+ if(m==='grew'){g.strokeStyle=BL;g.lineWidth=2;g.setLineDash([4,5]);g.beginPath();for(let a=0;a<6.3;a+=.05){const q=edge(a)*Z*.45;g.lineTo(q*Math.cos(a)*1.12,q*Math.sin(a))}g.closePath();g.strokeStyle='#fff';g.stroke();g.setLineDash([])}
+ if(m==='hurt')for(let n=0;n<3;n++){const u=t<1?(t*3+n/3)%1:(n+1)/3.4;g.strokeStyle=OR;g.globalAlpha=t<1?1-u:.75-.2*n;g.lineWidth=3;g.beginPath();g.arc(0,0,52+u*34,0,6.3);g.stroke();g.globalAlpha=1}
+ if(m==='bleed')for(let n=0;n<3;n++){const u=cl(t*1.7-n*.25),x=[-14,12,30][n],y=8+u*[52,40,26][n];if(u>0){g.strokeStyle='#b3261e';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(x,8);g.lineTo(x,y);g.stroke();dot(g,x,y+2,6.5,'#b3261e')}}
+}
+// Conseils photo : à gauche l'erreur, à droite la correction qui se met en place
+function tip(g,w,h,m,t){const e=sm(t*1.6-.4);[[-w/4,0,'À éviter'],[w/4,e,'Bien']].forEach(([cx,k,txt],side)=>{const W=w/2-14,H=212,b=1-k;g.save();g.beginPath();g.roundRect(cx-W/2,-H/2-14,W,H,16);g.clip();
+  g.fillStyle='#fff';g.fillRect(cx-W/2,-H/2-14,W,H);
+  const z=m==='distance'?.62-.42*b:.62,ox=m==='cadre'?W*.42*b:0,oy=m==='cadre'?58*b:0,bl=m==='net'?b:0,G=7;
+  for(let x=-W/2;x<W/2+G;x+=G)for(let y=-H/2;y<H/2+G;y+=G){const X=(x-ox)/z,Y=(y-oy)/z;let d=dark(X,Y);if(bl>.02){let a=0;for(let n=0;n<8;n++)a+=dark(X+52*bl*Math.cos(n*.785),Y+52*bl*Math.sin(n*.785));d=(d+a)/9*(1-.35*bl)}
+   dot(g,cx+x,y-14,.9+2.7*d,d>.06?C1:PALE)}
+  if(m==='lumiere'&&b>.01){g.fillStyle='rgba(23,26,46,'+.72*b+')';g.beginPath();g.moveTo(cx-W/2,-H/2-14);g.lineTo(cx+W*.42,-H/2-14);g.lineTo(cx+W*.18,H/2);g.lineTo(cx-W/2,H/2);g.fill()}
+  g.restore();g.strokeStyle=side?BL:'#c9ccda';g.lineWidth=side?3:1.5;g.beginPath();g.roundRect(cx-W/2,-H/2-14,W,H,16);g.stroke();
+  g.font='600 14px Geist,sans-serif';g.textAlign='center';g.fillStyle=side?'#1d4096':'#565b75';g.fillText(txt,cx,H/2+10);
+  const tx=cx-g.measureText(txt).width/2-16,ty=H/2+5;g.lineWidth=2.5;g.lineCap='round';g.strokeStyle=side?BL:OR;g.beginPath();if(side){g.moveTo(tx-5,ty);g.lineTo(tx-1,ty+4);g.lineTo(tx+6,ty-5)}else{g.moveTo(tx-4,ty-4);g.lineTo(tx+4,ty+4);g.moveTo(tx+4,ty-4);g.lineTo(tx-4,ty+4)}g.stroke()})}
+// La peau vue de côté : la bosse se forme
+function relief(g,w,t){const e=sm(t*1.2)*44,G=7.5;for(let x=-w/2;x<w/2+G;x+=G){const top=20-e*Math.exp(-(x*x)/1500);for(let n=0;n<9;n++)dot(g,x,top+n*G,n<2&&Math.abs(x)<58?3.4:1.7,n<2&&Math.abs(x)<58?C1:'#dc9a70')}
+ g.font='500 13px Geist,sans-serif';g.fillStyle='#565b75';g.textAlign='left';g.fillText('Vue de côté',-w/2+18,-54)}
+function answers(g,w,h,t){const e=sm(t*1.5),f=sm(t*2.2-1.1);g.textAlign='center';g.font='500 13px Geist,sans-serif';
+ const A=w/2-62,E=30;for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const d=dark(i*17,j*17),x=-A+i*8,y=j*8-20;dot(g,x+(E-x)*0,y,1+2.8*d,d>.05?C1:PALE)}
+ Q.forEach((q,n)=>{const on=S.a[q.k]&&S.a[q.k]!==YN[2],y=-76+n*17;dot(g,A,y,6,on?BL:'#fff');if(!on){g.strokeStyle='#8d93ad';g.lineWidth=1.5;g.beginPath();g.arc(A,y,6,0,6.3);g.stroke()}
+  if(on){g.strokeStyle='#9db4ea';g.lineWidth=1.5;g.beginPath();g.moveTo(A-9,y);g.lineTo(A-9+(18-A+9)*e,y+(-20-y)*e);g.stroke()}});
+ g.strokeStyle='#ee8a4c';g.lineWidth=1.5;for(let n=-3;n<=3;n++){const y=-20+n*13;g.beginPath();g.moveTo(-A+48,y);g.lineTo(-A+48+(-18+A-48)*e,y+(-20-y)*e);g.stroke()}
+ dot(g,0,-20,18*f,C1);g.fillStyle='#565b75';g.fillText('Photo',-A,52);g.fillText('Réponses',A,72);if(f>.6)g.fillText('Score',0,20);
+ g.font='13px Geist,sans-serif';g.fillText('Rond vide : pas de réponse, ou « je ne sais pas »',0,112)}
+function reveal(){cancelAnimationFrame(raf);if(!$('#pts'))return;if(matchMedia('(prefers-reduced-motion:reduce)').matches){T1=1;return paint()}
+ const t0=performance.now(),D=DUR[mode()];const step=n=>{T1=cl((n-t0)/D);paint();if(T1<1&&$('#pts'))raf=requestAnimationFrame(step)};T1=0;paint();raf=requestAnimationFrame(step)}
+const skin=()=>`<canvas id="pts" role="img" aria-label="Dessin d'une lésion en trame de points"></canvas>`;
+const pic=()=>`<div class="pic">${photo?`<img alt="Votre photo" src="${photo}">`:skin()}</div>`;
+const top=(p)=>`<div class="top"><button id="back">Retour</button><div class="bar"><i style="width:${p}%"></i></div></div>`;
+const LAST=Q.length+3; // 0 accueil, 1 photo, 2..9 questions, 10 médecin, 11 résultat
+const summary=()=>[['Âge',S.a.age||'Non renseigné'],['Zone',S.a.region||'Non renseignée'],...Q.slice(2).map(q=>[q.s,S.a[q.k]||'Non renseigné']),['Depuis',S.m.since||'Non renseigné'],['Couleur',S.m.color||'Non renseigné'],['Remarque',S.m.note||'Aucune']];
+function view(){const i=S.i;
+ if(i===0)return pic()+`<div class="in"><h2>Une tache sur la peau vous inquiète ?</h2><p>Une photo, 8 questions, et un conseil clair.</p><p class="soft">Ne remplace pas un médecin.</p><div class="push"><button class="main" id="next">Commencer</button></div></div>`;
+ if(i===1&&photo){const ok=CHECK.every((_,n)=>S.ck[n]);return pic()+`<div class="in">${top(8)}<h2>Votre photo est-elle bonne ?</h2><div class="stack">${CHECK.map((c,n)=>`<label class="ck"><input type="checkbox" id="ck${n}" data-ck="${n}"${S.ck[n]?' checked':''}>${c}</label>`).join('')}</div><p class="soft" id="hint" style="margin-top:14px">${ok?'Parfait, vous pouvez continuer.':'S\'il manque un point, mieux vaut reprendre la photo.'}</p><div class="push stack"><button class="main" id="next">Continuer</button><label class="link">Reprendre la photo<input type="file" id="file" accept="image/*"></label></div></div>`}
+ if(i===1){const n=S.tip,t=TIPS[n];return `<div class="pic">${skin()}</div><div class="in">${top(8)}<h2>${t[1]}</h2><p>${t[2]}</p><div class="dots" role="group" aria-label="Conseils photo">${TIPS.map((x,k)=>`<button data-tip="${k}" aria-pressed="${k===n}" aria-label="Conseil ${k+1} : ${x[1]}"></button>`).join('')}</div><div class="push stack">${n<TIPS.length-1?`<button class="main" data-tip="${n+1}">Conseil suivant</button><label class="link">Prendre la photo<input type="file" id="file" accept="image/*"></label>`:`<label class="btn main">Prendre la photo<input type="file" id="file" accept="image/*"></label><button class="link" id="next">Continuer avec un exemple</button>`}</div></div>`}
+ if(i<Q.length+2){const q=Q[i-2],v=S.a[q.k];return `${q.type?'':`<div class="pic q">${skin()}</div>`}<div class="in">${top(8+(i-1)*10)}<p class="name">Question ${i-1} sur ${Q.length}</p><h2><label for="f">${q.t}</label></h2>${
+  q.type==='num'?`<input id="f" type="number" inputmode="numeric" min="0" max="120" value="${esc(v||'')}">`:
+  q.type==='sel'?`<select id="f"><option value="">Choisir une zone</option>${q.o.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`:
+  `<div class="stack">${YN.map(o=>`<button data-v="${o}" aria-pressed="${v===o}">${o}</button>`).join('')}</div>`}<details><summary>Pourquoi ?</summary><p>${q.y}</p></details><div class="push stack"><button class="${q.type||v?'main':'link'}" id="next">${q.type||v?'Continuer':'Passer'}</button></div></div>`}
+ if(i===Q.length+2)return `<div class="in">${top(95)}<h2>Pour votre médecin</h2><p class="soft">Ces réponses ne changent pas le résultat.</p><div class="stack"><label for="since">Depuis quand l'avez-vous remarquée ?</label><select id="since" data-m="since"><option value="">Choisir</option>${["Moins d'un mois",'1 à 6 mois','6 mois à 1 an',"Plus d'un an",'Je ne sais pas'].map(o=>`<option${S.m.since===o?' selected':''}>${o}</option>`).join('')}</select><label for="color">La couleur a-t-elle changé ?</label><select id="color" data-m="color"><option value="">Choisir</option>${['Plus foncée','Plus claire','Plusieurs couleurs','Pas de changement','Je ne sais pas'].map(o=>`<option${S.m.color===o?' selected':''}>${o}</option>`).join('')}</select><label for="note">Autre chose à signaler ?</label><textarea id="note" data-m="note" rows="3">${esc(S.m.note||'')}</textarea></div><div class="push"><button class="main" id="next">Voir le résultat</button></div></div>`;
+ const r=R[S.r];
+ if(i>LAST){const T=[['photo','La photo devient des nombres',"Plus le point est gros, plus la peau est sombre."],
+ ['contour','Repérer les bords',"Étape prévue, pas encore construite."],
+ ['filtre','Un filtre parcourt la photo',"Il avance case par case et réagit aux bords de la lésion."],
+ ['zones','Quelles zones ont compté ?',"En orange, là où le modèle regarde le plus."],
+ ['reponses','Vos réponses rejoignent la photo',"Ensemble, elles donnent un seul score."]],
+  st=Math.max(0,T.findIndex(t=>t[0]===S.tab)),t=T[st];
+ return `<div class="pic">${skin()}</div><div class="in">${top(100)}<div class="steps" role="group" aria-label="Étapes de l'analyse">${T.map((x,k)=>`<button data-tab="${x[0]}" aria-pressed="${k===st}" aria-label="Étape ${k+1} : ${x[1]}">${k+1}</button>`).join('')}</div><h2>${t[1]}</h2><p>${t[2]}</p><p class="soft">Exemple dessiné, pas une vraie analyse.</p>
+ ${st===4?`<div class="scale">${[['rien','Pas de signe suspect','#9db4ea'],['doute','Ne sait pas','#c9ccda'],['suspect','Signes suspects','#ee8a4c']].map(x=>`<div style="--c:${x[2]}" class="${S.r===x[0]?'on':''}">${x[1]}</div>`).join('')}</div>`:''}<div class="push stack">${st<4?`<button class="main" data-tab="${T[st+1][0]}">Étape suivante</button>`:'<button class="main" id="back2">Revenir au résultat</button>'}</div></div>`}
+ const w=Q.filter(q=>q.w&&S.a[q.k]==='Oui').map(q=>q.w);
+ return `<div class="in">${top(100)}<p class="soft">Résultat fictif</p><h2>${r.t}</h2><p>${r.p}</p><div class="box"><p><strong>${r.d}</strong></p></div>${w.length?`<div class="box hot"><p>Vous avez dit : ${w.join(', ')}. <strong>Parlez-en à un médecin</strong>, quel que soit le résultat.</p></div>`:''}${S.r==='photo'?`<div class="push"><button class="main" id="redo">Reprendre la photo</button></div>`:`<details><summary>Résumé pour le médecin</summary><dl>${summary().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><button id="copy" style="margin-top:12px">Copier le résumé</button></details><div class="push stack"><button class="main" id="why">Voir l'analyse</button><button class="link" id="restart">Recommencer</button></div>`}</div>`}
+function go(i){S.i=Math.max(0,Math.min(LAST+1,i));draw();app.focus({preventScroll:true});if(app.getBoundingClientRect().top<0)app.scrollIntoView()}
+function draw(){app.innerHTML=view();reveal();
+ $('#demo').innerHTML=Object.entries(R).map(([k,r])=>`<button data-r="${k}" aria-pressed="${S.i>=LAST&&S.r===k}">${r.n}</button>`).join('')}
+document.addEventListener('click',e=>{if(e.target.id==='pts')return reveal();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.r){S.r=d.r;go(S.i>LAST&&d.r!=='photo'?S.i:LAST)}else if(d.tip){S.tip=+d.tip;draw()}else if(d.tab){S.tab=d.tab;draw();app.querySelector('.steps [aria-pressed=true]').focus({preventScroll:true})}else if(b.id==='why')go(LAST+1)
+ else if(d.v){S.a[Q[S.i-2].k]=d.v;go(S.i+1)}
+ else if(b.id==='next')go(S.i+1);else if(b.id==='back'||b.id==='back2')go(S.i-1);else if(b.id==='redo')go(1);
+ else if(b.id==='restart'){S={...S,a:{},m:{},ck:[],tip:0};photo=null;go(0)}
+ else if(b.id==='copy')navigator.clipboard.writeText('Résumé (maquette, sans diagnostic)\n'+summary().map(x=>x.join(' : ')).join('\n')).then(()=>b.textContent='Résumé copié',()=>b.textContent='Copie impossible ici')});
+const keep=e=>{const t=e.target;if(t.id==='f')S.a[Q[S.i-2].k]=t.value;else if(t.dataset.ck){S.ck[t.dataset.ck]=t.checked;$('#hint').textContent=CHECK.every((_,n)=>S.ck[n])?'Parfait, vous pouvez continuer.':"S'il manque un point, mieux vaut reprendre la photo."}else if(t.dataset.m)S.m[t.dataset.m]=t.value;
+ else if(t.id==='file'&&e.type==='change'&&t.files[0]){if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(t.files[0]);S.ck=[];draw()}};
+addEventListener('resize',paint);addEventListener('input',keep);addEventListener('change',keep);
+const h=window.claude?.hot;h?.snapshot?.(()=>S);
+const start=d=>{if(d&&d.a&&d.m)S={...S,...d};draw()};
+h?.ready?h.ready(start):start(h?.data);
+}</script></body></html>
