@@ -19,6 +19,7 @@
 - [ ] Un seul réseau pour la photo et le questionnaire, avec le réglage corrigé : **à relancer**
 - [x] Cancers ratés par type
 - [x] Second modèle pour le mélanome
+- [ ] Réseau qui distingue le mélanome des autres cancers (`03_melanome.ipynb`) : **à lancer sur Kaggle**
 - [ ] Confirmer sur d'autres patients
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
@@ -92,8 +93,9 @@ Maquette cliquable : ouvrir `appli/index.html`. Aucun modèle n'est encore branc
 |---|---|
 | `01_baseline.ipynb` | notebook Kaggle complet |
 | `02_comprendre.ipynb` | cours pratique, avec ses sorties |
+| `03_melanome.ipynb` | notebook Kaggle : apprendre au réseau à distinguer le mélanome |
 | `derm.py` | données, modèle, entraînement, évaluation |
-| `build_notebook.py`, `build_lesson.py` | fabriquent les deux notebooks |
+| `build_notebook.py`, `build_lesson.py`, `build_melanome.py` | fabriquent les notebooks |
 | `tests/` | tests de `derm.py` |
 | `appli/`, `etude/` | maquette de l'appli et page d'étude |
 | `analyse/` | analyse interactive du petit réseau et graphiques |
@@ -101,7 +103,7 @@ Maquette cliquable : ouvrir `appli/index.html`. Aucun modèle n'est encore branc
 
 ## Lancer
 
-Sur Kaggle : importer `01_baseline.ipynb`, activer un GPU et Internet, puis ajouter la compétition ISIC 2024 et un jeu contenant PAD-UFES-20.
+Sur Kaggle : importer `01_baseline.ipynb` ou `03_melanome.ipynb`, activer un GPU et Internet, puis ajouter la compétition ISIC 2024 et un jeu contenant PAD-UFES-20.
 
 En local, pour les tests :
 

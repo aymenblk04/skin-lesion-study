@@ -83,6 +83,25 @@ def load_isic(folder):
                          "y": df["target"].astype(int)})
 
 
+SUPPLEMENT = "https://isic-archive.s3.amazonaws.com/challenges/2024/ISIC_2024_Training_Supplement.csv"
+
+
+def classes_isic(folder, ids):
+    """0 : non malin, 1 : autre cancer, 2 : mélanome, d'après le diagnostic détaillé d'ISIC 2024."""
+    fichier = Path(folder) / "train-metadata.csv"
+    if "iddx_full" not in pd.read_csv(fichier, nrows=0).columns:
+        fichier = SUPPLEMENT      # même information, dans le fichier officiel d'ISIC
+    nom = pd.read_csv(fichier, usecols=["isic_id", "iddx_full"]).set_index("isic_id").iddx_full
+    nom = nom.reindex(ids).fillna("").astype(str)
+    return np.where(nom.str.contains("(Melanoma)", regex=False), 2, nom.str.startswith("Malignant").astype(int))
+
+
+def deux_scores(z):
+    """Des 3 sorties (non malin, autre cancer, mélanome) à deux scores : « cancer » et « mélanome »."""
+    z = np.asarray(z)
+    return np.logaddexp(z[:, 1], z[:, 2]) - z[:, 0], z[:, 2] - np.logaddexp(z[:, 0], z[:, 1])
+
+
 def load_pad(folder):
     folder = Path(folder)
     df = pd.read_csv(folder / "metadata.csv")
@@ -150,15 +169,15 @@ class LesionDataset(Dataset):
 
 # ----------------------------------------------------------------------- modèle
 class DermNet(nn.Module):
-    """Réseau d'images, avec ou sans questionnaire."""
+    """Réseau d'images, avec ou sans questionnaire. `sorties` : 1 score, ou un score par classe."""
 
-    def __init__(self, arch="resnet50", pretrained=True, use_quest=False):
+    def __init__(self, arch="resnet50", pretrained=True, use_quest=False, sorties=1):
         super().__init__()
         self.backbone = timm.create_model(arch, pretrained=pretrained, num_classes=0)
         self.use_quest = use_quest
         self.drop = nn.Dropout(0.3)
         self.quest = nn.Sequential(nn.Linear(QDIM, 32), nn.ReLU()) if use_quest else None
-        self.head = nn.Linear(self.backbone.num_features + (32 if use_quest else 0), 1)
+        self.head = nn.Linear(self.backbone.num_features + (32 if use_quest else 0), sorties)
 
     def forward(self, x, q):
         f = self.backbone(x)
@@ -167,7 +186,7 @@ class DermNet(nn.Module):
             if self.training:
                 q = q * (torch.rand(len(q), 1, device=q.device) > 0.2)
             f = torch.cat([f, self.quest(q)], dim=1)
-        return self.head(self.drop(f)).squeeze(1)
+        return self.head(self.drop(f)).squeeze(1)      # sans effet s'il y a plusieurs sorties
 
 
 def loader(ds, bs, shuffle=False, workers=4):
@@ -185,12 +204,13 @@ def predict(model, dl, device):
     return torch.cat(out).numpy()
 
 
-def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0, lr_neuf=None):
+def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0, lr_neuf=None, note=roc_auc_score):
     """Entraîne et garde l'époque qui a la meilleure AUC de validation.
 
     lr : vitesse du réseau d'images, déjà entraîné. lr_neuf : vitesse des couches qui partent
     de zéro (questionnaire et décision). À la même vitesse lente, elles n'auraient pas le temps
     d'apprendre, et le questionnaire serait presque ignoré.
+    val_dl=None : pas de validation, on garde la dernière époque. note : qualité à maximiser.
     """
     model.to(device)
     image = {id(p) for p in model.backbone.parameters()}
@@ -199,7 +219,10 @@ def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0, 
         {"params": [p for p in model.parameters() if id(p) not in image], "lr": lr_neuf or lr}], weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
     scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(float(pos_weight), device=device))
+    if model.head.out_features == 1:
+        loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(float(pos_weight), device=device))
+    else:
+        loss_fn = lambda z, y: nn.functional.cross_entropy(z, y.long())
     best, state, history = -1.0, None, []
     for ep in range(epochs):
         model.train()
@@ -213,13 +236,17 @@ def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0, 
             scaler.update()
             total, n = total + loss.item() * len(y), n + len(y)
         sched.step()
-        auc = roc_auc_score(y_val, predict(model, val_dl, device))
+        if val_dl is None:
+            history.append({"epoque": ep + 1, "perte": total / n})
+            continue
+        auc = note(y_val, predict(model, val_dl, device))
         history.append({"epoque": ep + 1, "perte": total / n, "auc_val": auc})
         print(f"  époque {ep + 1}/{epochs}  perte {total / n:.3f}  AUC validation {auc:.3f}")
         if auc > best:
             best = auc
             state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    model.load_state_dict(state)
+    if state is not None:
+        model.load_state_dict(state)
     return history
 
 

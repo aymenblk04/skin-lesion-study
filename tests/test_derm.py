@@ -60,3 +60,19 @@ def test_unzip_nested_pad(tmp_path):
     found = d.unzip_pad(tmp_path / "in", tmp_path / "out")
     df = d.load_pad(found)
     assert df.y.tolist() == [1] and df.image[0].endswith("PAT_1_1_1.png")
+
+
+def test_three_outputs():
+    m = d.DermNet("resnet18", False, sorties=3).eval()
+    z = m(torch.randn(2, 3, 64, 64), torch.zeros(2, d.QDIM)).detach().double().numpy()
+    assert z.shape == (2, 3)
+    p = np.exp(z) / np.exp(z).sum(1, keepdims=True)
+    cancer, mel = d.deux_scores(z)
+    assert d.sigmoid(cancer) == pytest.approx(p[:, 1] + p[:, 2]) and d.sigmoid(mel) == pytest.approx(p[:, 2])
+
+
+def test_classes_isic(tmp_path):
+    pd.DataFrame({"isic_id": ["a", "b", "c", "d"], "iddx_full": [
+        "Benign", "Malignant::Malignant melanocytic proliferations (Melanoma)::Melanoma in situ",
+        "Malignant::Malignant epidermal proliferations::Squamous cell carcinoma in situ", None]}).to_csv(tmp_path / "train-metadata.csv")
+    assert d.classes_isic(tmp_path, ["c", "a", "b", "d"]).tolist() == [1, 0, 2, 0]
