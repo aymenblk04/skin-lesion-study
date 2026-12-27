@@ -23,6 +23,7 @@
 - [ ] Confirmer sur d'autres patients
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
+- [x] Analyse animée dans l'appli, avec les vrais calculs du petit réseau
 - [ ] Modèle branché dans l'appli
 
 ## Méthode

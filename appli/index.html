@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Maquette appli peau</title>
-<meta name="claude:search" content="Maquette cliquable d'une appli mobile de recherche sur les lésions de la peau. On suit un guide photo animé, on répond à huit questions, puis on prévisualise quatre types de résultats, une analyse animée en cinq étapes et un résumé pour le médecin. Aucun modèle n'est branché. Fond blanc et aplats pêche, lésion dessinée en trame de points.">
+<meta name="claude:search" content="Maquette cliquable d'une appli mobile de recherche sur les lésions de la peau. On suit un guide photo animé, on répond à huit questions, puis une analyse animée en six étapes montre les calculs d'un petit réseau sur la photo. Quatre résultats fictifs et un résumé pour le médecin. Fond blanc et aplats pêche, lésion dessinée en trame de points.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Jost:wght@500&display=swap">
 <style>
@@ -39,10 +39,11 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:600
 </style></head><body><main>
 <section id="app" tabindex="-1" aria-live="polite"></section>
 <section><h1>Maquette de l'appli</h1>
-<p><strong>Aucun modèle n'est branché.</strong> Le résultat affiché est celui que vous choisissez ici.</p>
+<p><strong>Le résultat est fictif</strong> : c'est celui que vous choisissez ici.</p><p>L'analyse animée montre les vrais calculs d'un petit réseau d'essai. Son score n'est pas affiché, car il n'a pas appris sur des photos de smartphone.</p>
 <h3>Voir un écran de résultat</h3><div class="demo" id="demo"></div>
-<p>La photo choisie reste dans ce navigateur : elle n'est envoyée nulle part.</p><p><a style="color:inherit" href="../etude/index.html">Lire l'étude des méthodes</a></p></section>
+<p>La photo choisie reste dans ce navigateur : elle n'est envoyée nulle part.</p><p><a style="color:inherit" href="../etude/index.html">Lire l'étude des méthodes</a></p><p class="soft" id="credit"></p></section>
 </main>
+<script src="../analyse/donnees.js"></script><script src="../analyse/reseau.js"></script>
 <script>{
 const $=q=>document.querySelector(q),app=$('#app');
 const YN=['Oui','Non','Je ne sais pas'];
@@ -63,7 +64,7 @@ const R={
  doute:{n:'Le modèle ne sait pas',t:'Le modèle ne peut pas conclure',p:'Cette lésion est trop difficile à évaluer pour lui.',d:'Demandez un avis médical.'},
  rien:{n:'Pas de signe suspect',t:'Aucun signe suspect repéré',p:"Cela n'exclut pas un cancer : le modèle peut se tromper.",d:'Consultez si la lésion change, saigne, grossit ou vous inquiète.'},
  photo:{n:'Photo inexploitable',t:'La photo est à refaire',p:"Aucune analyse n'a été faite.",d:'Reprenez la photo à la lumière du jour, bien nette, la lésion au centre.'}};
-let S={i:0,tip:0,ck:[],tab:'photo',r:'suspect',a:{},m:{}},photo=null;
+let S={i:0,tip:0,ck:[],tab:'pixels',play:false,pause:false,r:'suspect',a:{},m:{}},photo=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // Trame : la photo réduite à une grille de points, plus gros là où la peau est plus sombre.
 const edge=a=>62+11*Math.sin(3*a+1)+7*Math.sin(5*a);
@@ -72,7 +73,7 @@ const heat=(x,y)=>Math.exp(-((x+20)**2+(y-12)**2)/1500);
 const C1='#171a2e',PALE='#e9b594',BL='#2f5fd0',OR='#c94f0c',cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm=v=>{v=cl(v);return v*v*(3-2*v)};
 let raf,T1=1;
 const mode=()=>S.i===1&&!photo?TIPS[S.tip][0]:S.i>LAST?S.tab:S.i>1&&S.i<Q.length+2?Q[S.i-2].k:'photo';
-const DUR={lumiere:2600,distance:2600,net:2600,cadre:2600,photo:900,contour:2200,filtre:7000,zones:1800,reponses:2600,itch:3600,grew:3600,hurt:3600,changed:3600,bleed:3600,elevation:2600};
+const DUR={lumiere:2600,distance:2600,net:2600,cadre:2600,photo:900,pixels:5200,contour:3000,filtre:6500,etages:5200,zones:3000,reponses:3200,itch:3600,grew:3600,hurt:3600,changed:3600,bleed:3600,elevation:2600};
 function dot(g,x,y,q,c){if(q<=0)return;g.fillStyle=c;g.beginPath();g.arc(x,y,q,0,6.3);g.fill()}
 // t va de 0 à 1 ; à t = 1, chaque dessin est complet et reste lisible sans animation
 function paint(){const c=$('#pts');if(!c)return;const w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1,m=mode(),t=T1;
@@ -80,19 +81,14 @@ function paint(){const c=$('#pts');if(!c)return;const w=c.clientWidth,h=c.client
  const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.translate(w/2,h/2);
  const small=S.i>1&&S.i<=LAST,Z=small?.72:1,G=small?7.5:9,nx=Math.ceil(w/2/G),ny=Math.ceil(h/2/G);
 if(S.i===1&&!photo)return tip(g,w,h,m,t);
+ if(S.i>LAST&&m!=='reponses')return A?ETAPE[m](g,w,h,t):0;
  if(m==='reponses')return answers(g,w,h,t);
  if(m==='elevation')return relief(g,w,t);
  let z=Z,dx=0;if(m==='grew')z=Z*(.45+.65*sm(t*1.25));if(m==='itch')dx=t<1?Math.sin(t*90)*3*(1-t):0;
- const cols=2*nx+1,rows=2*ny+1,at=Math.floor(t*cols*Math.ceil(rows/3));
  for(let i=-nx;i<=nx;i++)for(let j=-ny;j<=ny;j++){const x=i*G,y=j*G;let d=dark((x-dx)/z,y/z),q=1+3.6*(G/9)*d,col=d>.05?C1:PALE;
   if(m==='photo')q=1+3.6*d*(S.i>1&&S.i<=LAST?1:cl((t*(w+80)-(x+w/2))/60));
-  else if(m==='contour'){if(d<.6)col=PALE}
-  else if(m==='zones'){const e=heat(x,y);if(sm(t*1.6-Math.hypot(x+20,y-12)/260)>.5)col=e>.55?OR:e>.2?'#ee8a4c':'#9db4ea'}
-  else if(m==='filtre'){const row=Math.floor((j+ny)/3),done=row*cols+(i+nx)<at||t>=1;if(done){const e=Math.abs(dark(x+G,y)-dark(x-G,y));q=1+5*e;col=e>.12?BL:PALE}}
   else if(m==='changed'&&d>.3){const e=sm(t*1.6-.3),u=heat(x/z+18,y/z+8);if(u>.45&&e>.5)col=OR;q*=1+.25*e*(x>0?1:-.3)}
   dot(g,x+dx*(d>.3),y,q,col)}
- if(m==='contour'){g.strokeStyle=BL;g.lineWidth=3;g.beginPath();for(let a=0;a<=6.3*sm(t);a+=.05){const q=edge(a)+5;g.lineTo(q*Math.cos(a)*1.12,q*Math.sin(a))}if(t>=1)g.closePath();g.stroke()}
- if(m==='filtre'&&t<1){const row=Math.floor(at/cols),col=at%cols;g.strokeStyle=OR;g.lineWidth=3;g.strokeRect((col-nx-1.5)*G,(row*3-ny-.5)*G,G*3,G*3)}
  if(m==='grew'){g.strokeStyle=BL;g.lineWidth=2;g.setLineDash([4,5]);g.beginPath();for(let a=0;a<6.3;a+=.05){const q=edge(a)*Z*.45;g.lineTo(q*Math.cos(a)*1.12,q*Math.sin(a))}g.closePath();g.strokeStyle='#fff';g.stroke();g.setLineDash([])}
  if(m==='hurt')for(let n=0;n<3;n++){const u=t<1?(t*3+n/3)%1:(n+1)/3.4;g.strokeStyle=OR;g.globalAlpha=t<1?1-u:.75-.2*n;g.lineWidth=3;g.beginPath();g.arc(0,0,52+u*34,0,6.3);g.stroke();g.globalAlpha=1}
  if(m==='bleed')for(let n=0;n<3;n++){const u=cl(t*1.7-n*.25),x=[-14,12,30][n],y=8+u*[52,40,26][n];if(u>0){g.strokeStyle='#b3261e';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(x,8);g.lineTo(x,y);g.stroke();dot(g,x,y+2,6.5,'#b3261e')}}
@@ -110,15 +106,68 @@ function tip(g,w,h,m,t){const e=sm(t*1.6-.4);[[-w/4,0,'À éviter'],[w/4,e,'Bien
 // La peau vue de côté : la bosse se forme
 function relief(g,w,t){const e=sm(t*1.2)*44,G=7.5;for(let x=-w/2;x<w/2+G;x+=G){const top=20-e*Math.exp(-(x*x)/1500);for(let n=0;n<9;n++)dot(g,x,top+n*G,n<2&&Math.abs(x)<58?3.4:1.7,n<2&&Math.abs(x)<58?C1:'#dc9a70')}
  g.font='500 13px Geist,sans-serif';g.fillStyle='#565b75';g.textAlign='left';g.fillText('Vue de côté',-w/2+18,-54)}
+// ---- L'analyse : les vrais calculs du petit réseau (../analyse/reseau.js) sur la photo choisie
+let A=null;const N=64,EX=0;
+const toile=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),d=g.createImageData(n,n);for(let i=0;i<n*n;i++)d.data.set(f(i),4*i);g.putImageData(d,0,0);return c};
+function prepare(x,net){const k=v=>Math.round(255*cl(v)),R=Reseau(x);
+ // Les cartes les plus contrastées de chaque bloc, sans compter le bord, où le filtre réagit au cadre de la photo
+ const cartes=R.cartes.map((c,b)=>{const n=[32,16,8,8][b],q=[];for(let o=0;o<c.length/(n*n);o++){const v=c.slice(o*n*n,(o+1)*n*n);let a=0,e=0,m=0;let k=0;v.forEach((u,i)=>{const x=i%n,y=i/n|0;if(x&&y&&x<n-1&&y<n-1){a+=u;e+=u*u;m=Math.max(m,u);k++}});q.push({v:v.map(u=>Math.min(1,u/(m||1))),e:e/k-(a/k)**2})}return{n,q:q.sort((a,b)=>b.e-a.e).slice(0,3).map(u=>u.v)}});
+ const m=Math.max(...R.part.map(Math.abs))||1;
+ A={net,col:toile(N,i=>[k(x[i]),k(x[i+4096]),k(x[i+8192]),255]),rvb:[0,1,2].map(c=>toile(N,i=>[0,1,2].map(d=>d===c?k(x[c*4096+i]):0).concat(255))),cartes,part:R.part.map(p=>Math.abs(p)/m),bord:contour(x)}}
+// Bords : on sépare le plus sombre du plus clair (seuil d'Otsu), et on garde la tache la plus proche du centre
+function contour(x){const l=new Float32Array(N*N),b=v=>cl(v,0,N-1);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){let s=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const k=b(r+i)*N+b(c+j);s+=x[k]+x[k+4096]+x[k+8192]}l[r*N+c]=s/27}
+ const H=new Array(256).fill(0);for(const v of l)H[Math.round(255*cl(v))]++;let T=0,best=-1,w=0,s=0;const tot=H.reduce((a,v,i)=>a+v*i,0);
+ for(let i=0;i<256;i++){w+=H[i];s+=H[i]*i;const o=N*N-w;if(!w||!o)continue;const e=w*o*(s/w-(tot-s)/o)**2;if(e>best){best=e;T=i}}
+ const vu=new Uint8Array(N*N);let G=null,note=0;
+ for(let i=0;i<N*N;i++){if(vu[i]||255*l[i]>T)continue;const p=[i];vu[i]=1;let poids=0;for(let k=0;k<p.length;k++){const r=p[k]/N|0,c=p[k]%N;poids+=Math.exp(-((r-31.5)**2+(c-31.5)**2)/300);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const y=r+u,z=c+v,q=y*N+z;if(y>=0&&z>=0&&y<N&&z<N&&!vu[q]&&255*l[q]<=T){vu[q]=1;p.push(q)}}}if(poids>note){note=poids;G=p}}
+ if(!G||G.length<60||G.length>2900)return null;
+ const M=new Uint8Array(N*N);for(const i of G)M[i]=1;
+ // les trous sont remplis : on part du cadre, et tout ce qu'on n'atteint pas est dans la lésion
+ const de=new Uint8Array(N*N),p=[];for(let i=0;i<N;i++)for(const q of[i,(N-1)*N+i,i*N,i*N+N-1])if(!M[q]&&!de[q]){de[q]=1;p.push(q)}
+ for(let k=0;k<p.length;k++){const r=p[k]/N|0,c=p[k]%N;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const y=r+u,z=c+v,q=y*N+z;if(y>=0&&z>=0&&y<N&&z<N&&!M[q]&&!de[q]){de[q]=1;p.push(q)}}}
+ const D=(r,c)=>r>=0&&c>=0&&r<N&&c<N&&!de[r*N+c];let cy=0,cx=0;for(const i of G){cy+=(i/N|0)/G.length;cx+=i%N/G.length}
+ const seg=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(D(r,c)){if(!D(r-1,c))seg.push([c,r,c+1,r]);if(!D(r+1,c))seg.push([c,r+1,c+1,r+1]);if(!D(r,c-1))seg.push([c,r,c,r+1]);if(!D(r,c+1))seg.push([c+1,r,c+1,r+1])}
+ return{seg:seg.map(q=>[...q,(Math.atan2((q[1]+q[3])/2-cy,(q[0]+q[2])/2-cx)/6.2832+1.25)%1]),de}}
+function charge(){if(typeof Reseau==='undefined')return Promise.resolve();
+ if(!photo){const x=PHOTOS[EX];prepare(x,toile(N,i=>[x[i],x[i+4096],x[i+8192],1].map(v=>255*v)));return Promise.resolve()}
+ const im=new Image();im.src=photo;return im.decode().then(()=>{const q=Math.min(im.naturalWidth,im.naturalHeight),f=(n,src,a,b,e)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,a,b,e,e,0,0,n,n);return c};
+  const net=f(512,im,(im.naturalWidth-q)/2,(im.naturalHeight-q)/2,q);let c=net;for(let n=256;n>=N;n/=2)c=f(n,c,0,0,2*n);
+  const d=c.getContext('2d').getImageData(0,0,N,N).data,x=new Float32Array(12288);for(let i=0;i<4096;i++)for(let k=0;k<3;k++)x[k*4096+i]=d[4*i+k]/255;prepare(x,net)}).catch(()=>{A=null})}
+const img=(g,c,x,y,b,flou=0)=>{g.imageSmoothingEnabled=!!flou;g.drawImage(c,x,y,b,b);g.imageSmoothingEnabled=true};
+const mot=(g,t,x,y,c='#565b75',f='500 13px')=>{g.font=f+' Geist,sans-serif';g.textAlign='center';g.fillStyle=c;g.fillText(t,x,y)};
+const points=(g,v,n,x,y,b,c,vus)=>{const u=b/n;for(let i=0;i<n*n;i++)if(!vus||vus(i%n,i/n|0)){const a=v[i];dot(g,x+(i%n+.5)*u,y+((i/n|0)+.5)*u,Math.max(.6,u*.56*Math.sqrt(a)),a>.12?c:PALE)}};
+const ETAPE={
+pixels(g,w,h,t){const B=Math.min(252,h-40),e=sm((t-.55)/.35),b=Math.min(112,(w-44)/3),u=cl(t/.5);
+ if(e<=0){img(g,A.net,-B/2,-B/2,B,1);const L=B*u;g.save();g.beginPath();g.rect(-B/2,-B/2,L,B);g.clip();img(g,A.col,-B/2,-B/2,B);g.restore();if(u<1){g.fillStyle=BL;g.fillRect(-B/2+L-1.5,-B/2-8,3,B+16)}return}
+ const q=B+(b-B)*e;g.globalAlpha=1-e;img(g,A.col,-B/2,-B/2,B);g.globalAlpha=e;A.rvb.forEach((c,k)=>{const x=(k-1)*(b+10)*e;img(g,c,x-q/2,-q/2,q)});if(e>.7)['Rouge','Vert','Bleu'].forEach((n,k)=>mot(g,n,(k-1)*(b+10),b/2+22));g.globalAlpha=1},
+contour(g,w,h,t){const B=Math.min(252,h-40),u=B/N;img(g,A.net,-B/2,-B/2,B,1);if(!A.bord)return;const f=cl((t-.65)/.3);
+ if(f>0){g.fillStyle=`rgba(255,240,229,${.62*f})`;for(let i=0;i<N*N;i++)if(A.bord.de[i])g.fillRect(-B/2+i%N*u,-B/2+(i/N|0)*u,u+.4,u+.4)}
+ g.strokeStyle=BL;g.lineWidth=3;g.lineCap='round';g.beginPath();for(const[a,b,c,d,o]of A.bord.seg)if(o<=t/.65){g.moveTo(-B/2+a*u,-B/2+b*u);g.lineTo(-B/2+c*u,-B/2+d*u)}g.stroke()},
+filtre(g,w,h,t){const B=Math.min(168,w/2-20),a=-B-7,b=7,y=-B/2-8,c=A.cartes[0],at=cl(t/.92)*8,L=Math.min(7,Math.floor(at)),f=t>=.92?1:at-L;
+ img(g,A.net,a,y,B,1);points(g,c.q[0],c.n,b,y,B,BL,(i,j)=>(j>>2)<L||((j>>2)===L&&i/32<f));
+ if(t<.92)for(const x of[a,b]){g.strokeStyle=OR;g.lineWidth=2.5;g.strokeRect(x+f*(B-14),y+L*B/8+2,14,14)}
+ mot(g,'Photo',a+B/2,y+B+22);mot(g,'Motifs trouvés',b+B/2,y+B+22)},
+etages(g,w,h,t){const p=(w-24)/4,b=Math.min(74,p-14);A.cartes.forEach(({n,q},k)=>{const e=sm(t*4.6-k);if(e<=0)return;const x=(k-1.5)*p-b/2,y=-b/2-12;g.globalAlpha=e;
+  for(let z=2;z>=0;z--){const X=x+z*5+(1-e)*-18,Y=y-z*7;g.fillStyle='#fff';g.strokeStyle='#ecc7ac';g.lineWidth=1;g.beginPath();g.roundRect(X,Y,b,b,5);g.fill();g.stroke();if(!z)points(g,q[0],n,X+2,Y+2,b-4,k===3?OR:BL)}
+  mot(g,[16,32,64,128][k]+' cartes',x+b/2,y+b+24,C1,'600 13px');mot(g,n+' × '+n,x+b/2,y+b+42);
+  if(k<3&&e>.9){const X=x+b+p/2-b/2;g.strokeStyle=BL;g.lineWidth=2;g.beginPath();g.moveTo(X-3,y+b/2-5);g.lineTo(X+2,y+b/2);g.lineTo(X-3,y+b/2+5);g.stroke()}g.globalAlpha=1})},
+zones(g,w,h,t){const B=Math.min(252,h-40),u=B/8;img(g,A.net,-B/2,-B/2,B,1);A.part.forEach((v,i)=>{const e=sm(t*1.9-(1-v)*.8);g.fillStyle=`rgba(255,240,229,${.55*(1-v)*sm(t*2)})`;g.fillRect(-B/2+i%8*u,-B/2+(i/8|0)*u,u+.3,u+.3);if(v>.12)dot(g,-B/2+(i%8+.5)*u,-B/2+((i/8|0)+.5)*u,u*.46*Math.sqrt(v)*e,'rgba(201,79,12,.78)')})}};
 function answers(g,w,h,t){const e=sm(t*1.5),f=sm(t*2.2-1.1);g.textAlign='center';g.font='500 13px Geist,sans-serif';
- const A=w/2-62,E=30;for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const d=dark(i*17,j*17),x=-A+i*8,y=j*8-20;dot(g,x+(E-x)*0,y,1+2.8*d,d>.05?C1:PALE)}
- Q.forEach((q,n)=>{const on=S.a[q.k]&&S.a[q.k]!==YN[2],y=-76+n*17;dot(g,A,y,6,on?BL:'#fff');if(!on){g.strokeStyle='#8d93ad';g.lineWidth=1.5;g.beginPath();g.arc(A,y,6,0,6.3);g.stroke()}
-  if(on){g.strokeStyle='#9db4ea';g.lineWidth=1.5;g.beginPath();g.moveTo(A-9,y);g.lineTo(A-9+(18-A+9)*e,y+(-20-y)*e);g.stroke()}});
- g.strokeStyle='#ee8a4c';g.lineWidth=1.5;for(let n=-3;n<=3;n++){const y=-20+n*13;g.beginPath();g.moveTo(-A+48,y);g.lineTo(-A+48+(-18+A-48)*e,y+(-20-y)*e);g.stroke()}
- dot(g,0,-20,18*f,C1);g.fillStyle='#565b75';g.fillText('Photo',-A,52);g.fillText('Réponses',A,72);if(f>.6)g.fillText('Score',0,20);
+ const L=w/2-62;if(A){g.save();g.beginPath();g.roundRect(-L-44,-64,88,88,12);g.clip();g.drawImage(A.net,-L-44,-64,88,88);g.restore()}
+ Q.forEach((q,n)=>{const on=S.a[q.k]&&S.a[q.k]!==YN[2],y=-76+n*17;dot(g,L,y,6,on?BL:'#fff');if(!on){g.strokeStyle='#8d93ad';g.lineWidth=1.5;g.beginPath();g.arc(L,y,6,0,6.3);g.stroke()}
+  if(on){g.strokeStyle='#9db4ea';g.lineWidth=1.5;g.beginPath();g.moveTo(L-9,y);g.lineTo(L-9+(18-L+9)*e,y+(-20-y)*e);g.stroke()}});
+ g.strokeStyle='#ee8a4c';g.lineWidth=1.5;for(let n=-3;n<=3;n++){const y=-20+n*13;g.beginPath();g.moveTo(-L+48,y);g.lineTo(-L+48+(-18+L-48)*e,y+(-20-y)*e);g.stroke()}
+ dot(g,0,-20,18*f,C1);g.fillStyle='#565b75';g.fillText('Photo',-L,52);g.fillText('Réponses',L,72);if(f>.6)g.fillText('Score',0,20);
  g.font='13px Geist,sans-serif';g.fillText('Rond vide : pas de réponse, ou « je ne sais pas »',0,112)}
-function reveal(){cancelAnimationFrame(raf);if(!$('#pts'))return;if(matchMedia('(prefers-reduced-motion:reduce)').matches){T1=1;return paint()}
- const t0=performance.now(),D=DUR[mode()];const step=n=>{T1=cl((n-t0)/D);paint();if(T1<1&&$('#pts'))raf=requestAnimationFrame(step)};T1=0;paint();raf=requestAnimationFrame(step)}
+const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;let suite;
+function reveal(){cancelAnimationFrame(raf);clearTimeout(suite);if(!$('#pts'))return;const an=S.i>LAST;
+ if(calme||(an&&S.pause)){T1=1;return paint()}
+ const t0=performance.now(),D=DUR[mode()];const step=n=>{T1=cl((n-t0)/D);paint();if(!$('#pts'))return;if(T1<1)raf=requestAnimationFrame(step);else if(an)suite=setTimeout(apres,S.play?1500:2600)};T1=0;paint();raf=requestAnimationFrame(step)}
+// En lecture, on passe à l'étape suivante, puis au résultat. Sinon, la même étape se rejoue.
+function apres(){if(S.i<=LAST||S.pause)return;const k=ORDRE.indexOf(S.tab);if(!S.play)return reveal();if(k<ORDRE.length-1){S.tab=ORDRE[k+1];draw()}else{S.play=false;go(LAST)}}
+const ORDRE=['pixels','contour','filtre','etages','zones','reponses'];
+function analyse(play){clearTimeout(suite);A=null;S.tab='pixels';S.play=play&&!calme;S.pause=false;charge().then(()=>go(LAST+1))}
 const skin=()=>`<canvas id="pts" role="img" aria-label="Dessin d'une lésion en trame de points"></canvas>`;
 const pic=()=>`<div class="pic">${photo?`<img alt="Votre photo" src="${photo}">`:skin()}</div>`;
 const top=(p)=>`<div class="top"><button id="back">Retour</button><div class="bar"><i style="width:${p}%"></i></div></div>`;
@@ -132,31 +181,34 @@ function view(){const i=S.i;
   q.type==='num'?`<input id="f" type="number" inputmode="numeric" min="0" max="120" value="${esc(v||'')}">`:
   q.type==='sel'?`<select id="f"><option value="">Choisir une zone</option>${q.o.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`:
   `<div class="stack">${YN.map(o=>`<button data-v="${o}" aria-pressed="${v===o}">${o}</button>`).join('')}</div>`}<details><summary>Pourquoi ?</summary><p>${q.y}</p></details><div class="push stack"><button class="${q.type||v?'main':'link'}" id="next">${q.type||v?'Continuer':'Passer'}</button></div></div>`}
- if(i===Q.length+2)return `<div class="in">${top(95)}<h2>Pour votre médecin</h2><p class="soft">Ces réponses ne changent pas le résultat.</p><div class="stack"><label for="since">Depuis quand l'avez-vous remarquée ?</label><select id="since" data-m="since"><option value="">Choisir</option>${["Moins d'un mois",'1 à 6 mois','6 mois à 1 an',"Plus d'un an",'Je ne sais pas'].map(o=>`<option${S.m.since===o?' selected':''}>${o}</option>`).join('')}</select><label for="color">La couleur a-t-elle changé ?</label><select id="color" data-m="color"><option value="">Choisir</option>${['Plus foncée','Plus claire','Plusieurs couleurs','Pas de changement','Je ne sais pas'].map(o=>`<option${S.m.color===o?' selected':''}>${o}</option>`).join('')}</select><label for="note">Autre chose à signaler ?</label><textarea id="note" data-m="note" rows="3">${esc(S.m.note||'')}</textarea></div><div class="push"><button class="main" id="next">Voir le résultat</button></div></div>`;
+ if(i===Q.length+2)return `<div class="in">${top(95)}<h2>Pour votre médecin</h2><p class="soft">Ces réponses ne changent pas le résultat.</p><div class="stack"><label for="since">Depuis quand l'avez-vous remarquée ?</label><select id="since" data-m="since"><option value="">Choisir</option>${["Moins d'un mois",'1 à 6 mois','6 mois à 1 an',"Plus d'un an",'Je ne sais pas'].map(o=>`<option${S.m.since===o?' selected':''}>${o}</option>`).join('')}</select><label for="color">La couleur a-t-elle changé ?</label><select id="color" data-m="color"><option value="">Choisir</option>${['Plus foncée','Plus claire','Plusieurs couleurs','Pas de changement','Je ne sais pas'].map(o=>`<option${S.m.color===o?' selected':''}>${o}</option>`).join('')}</select><label for="note">Autre chose à signaler ?</label><textarea id="note" data-m="note" rows="3">${esc(S.m.note||'')}</textarea></div><div class="push"><button class="main" id="lance">Lancer l'analyse</button></div></div>`;
  const r=R[S.r];
- if(i>LAST){const T=[['photo','La photo devient des nombres',"Plus le point est gros, plus la peau est sombre."],
- ['contour','Repérer les bords',"Étape prévue, pas encore construite."],
- ['filtre','Un filtre parcourt la photo',"Il avance case par case et réagit aux bords de la lésion."],
- ['zones','Quelles zones ont compté ?',"En orange, là où le modèle regarde le plus."],
- ['reponses','Vos réponses rejoignent la photo',"Ensemble, elles donnent un seul score."]],
+ if(i>LAST){const T=[['pixels','La photo devient des nombres',"Elle est réduite à 64 × 64 cases. Chaque case donne trois nombres : rouge, vert et bleu."],
+ ['contour','Repérer la lésion',A&&!A.bord?"Sur cette photo, le contour n'est pas assez net pour être tracé.":"On sépare le plus sombre du plus clair. Des poils ou une ombre peuvent tromper ce tracé. Le réseau ne s'en sert pas."],
+ ['filtre','Un filtre cherche un motif',"Une fenêtre de 3 × 3 cases glisse sur la photo. Plus le point est gros, plus le motif est présent."],
+ ['etages','Le réseau recommence, quatre fois',"À chaque étage, les cartes sont plus nombreuses, et jusqu'au troisième, plus petites."],
+ ['zones','Quelles zones ont compté ?',"Plus le rond est gros, plus la zone a pesé dans le calcul, pour ou contre un cancer."],
+ ['reponses','Vos réponses rejoignent la photo',"Ensemble, elles doivent donner un seul score."]],
   st=Math.max(0,T.findIndex(t=>t[0]===S.tab)),t=T[st];
- return `<div class="pic">${skin()}</div><div class="in">${top(100)}<div class="steps" role="group" aria-label="Étapes de l'analyse">${T.map((x,k)=>`<button data-tab="${x[0]}" aria-pressed="${k===st}" aria-label="Étape ${k+1} : ${x[1]}">${k+1}</button>`).join('')}</div><h2>${t[1]}</h2><p>${t[2]}</p><p class="soft">Exemple dessiné, pas une vraie analyse.</p>
- ${st===4?`<div class="scale">${[['rien','Pas de signe suspect','#9db4ea'],['doute','Ne sait pas','#c9ccda'],['suspect','Signes suspects','#ee8a4c']].map(x=>`<div style="--c:${x[2]}" class="${S.r===x[0]?'on':''}">${x[1]}</div>`).join('')}</div>`:''}<div class="push stack">${st<4?`<button class="main" data-tab="${T[st+1][0]}">Étape suivante</button>`:'<button class="main" id="back2">Revenir au résultat</button>'}</div></div>`}
+ return `<div class="pic">${skin()}</div><div class="in">${top(100)}<div class="steps" role="group" aria-label="Étapes de l'analyse">${T.map((x,k)=>`<button data-tab="${x[0]}" aria-pressed="${k===st}" aria-label="Étape ${k+1} : ${x[1]}">${k+1}</button>`).join('')}</div><h2>${t[1]}</h2><p>${t[2]}</p><p class="soft">${!A&&st<5?"Le calcul n'a pas pu se faire sur cette photo.":st===5?"Étape dessinée : le questionnaire n'est pas encore branché, et le résultat est fictif.":(photo?'':"Photo d'exemple. ")+"Vrai calcul d'un petit réseau d'essai, fait dans votre navigateur."}</p>${st===5?`<div class="scale">${[['rien','Pas de signe suspect','#9db4ea'],['doute','Ne sait pas','#c9ccda'],['suspect','Signes suspects','#ee8a4c']].map(x=>`<div style="--c:${x[2]}" class="${S.r===x[0]?'on':''}">${x[1]}</div>`).join('')}</div>`:''}<div class="push stack">${S.play?`<button class="main" id="pause">${S.pause?'Reprendre':'Mettre en pause'}</button><button class="link" id="fin">Passer au résultat</button>`:st<5?`<button class="main" data-tab="${T[st+1][0]}">Étape suivante</button><button class="link" id="fin">Revenir au résultat</button>`:'<button class="main" id="fin">Revenir au résultat</button>'}</div></div>`}
  const w=Q.filter(q=>q.w&&S.a[q.k]==='Oui').map(q=>q.w);
  return `<div class="in">${top(100)}<p class="soft">Résultat fictif</p><h2>${r.t}</h2><p>${r.p}</p><div class="box"><p><strong>${r.d}</strong></p></div>${w.length?`<div class="box hot"><p>Vous avez dit : ${w.join(', ')}. <strong>Parlez-en à un médecin</strong>, quel que soit le résultat.</p></div>`:''}${S.r==='photo'?`<div class="push"><button class="main" id="redo">Reprendre la photo</button></div>`:`<details><summary>Résumé pour le médecin</summary><dl>${summary().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><button id="copy" style="margin-top:12px">Copier le résumé</button></details><div class="push stack"><button class="main" id="why">Voir l'analyse</button><button class="link" id="restart">Recommencer</button></div>`}</div>`}
 function go(i){S.i=Math.max(0,Math.min(LAST+1,i));draw();app.focus({preventScroll:true});if(app.getBoundingClientRect().top<0)app.scrollIntoView()}
 function draw(){app.innerHTML=view();reveal();
  $('#demo').innerHTML=Object.entries(R).map(([k,r])=>`<button data-r="${k}" aria-pressed="${S.i>=LAST&&S.r===k}">${r.n}</button>`).join('')}
-document.addEventListener('click',e=>{if(e.target.id==='pts')return reveal();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.r){S.r=d.r;go(S.i>LAST&&d.r!=='photo'?S.i:LAST)}else if(d.tip){S.tip=+d.tip;draw()}else if(d.tab){S.tab=d.tab;draw();app.querySelector('.steps [aria-pressed=true]').focus({preventScroll:true})}else if(b.id==='why')go(LAST+1)
+document.addEventListener('click',e=>{if(e.target.id==='pts'){S.pause=false;return S.i>LAST&&S.play?draw():reveal()}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.r){S.r=d.r;go(S.i>LAST&&d.r!=='photo'?S.i:LAST)}else if(d.tip){S.tip=+d.tip;draw()}else if(d.tab){S.tab=d.tab;S.play=S.pause=false;draw();app.querySelector('.steps [aria-pressed=true]').focus({preventScroll:true})}else if(b.id==='why')analyse(false)
+ else if(b.id==='lance'){if(S.r==='photo')go(LAST);else{b.disabled=true;analyse(true)}}else if(b.id==='fin'){S.play=false;go(LAST)}
+ else if(b.id==='pause'){S.pause=!S.pause;draw();$('#pause').focus({preventScroll:true})}
  else if(d.v){S.a[Q[S.i-2].k]=d.v;go(S.i+1)}
- else if(b.id==='next')go(S.i+1);else if(b.id==='back'||b.id==='back2')go(S.i-1);else if(b.id==='redo')go(1);
+ else if(b.id==='next')go(S.i+1);else if(b.id==='back'){const p=S.play;S.play=false;go(p?LAST-1:S.i===LAST?LAST-1:S.i-1)}else if(b.id==='redo')go(1);
  else if(b.id==='restart'){S={...S,a:{},m:{},ck:[],tip:0};photo=null;go(0)}
  else if(b.id==='copy')navigator.clipboard.writeText('Résumé (maquette, sans diagnostic)\n'+summary().map(x=>x.join(' : ')).join('\n')).then(()=>b.textContent='Résumé copié',()=>b.textContent='Copie impossible ici')});
 const keep=e=>{const t=e.target;if(t.id==='f')S.a[Q[S.i-2].k]=t.value;else if(t.dataset.ck){S.ck[t.dataset.ck]=t.checked;$('#hint').textContent=CHECK.every((_,n)=>S.ck[n])?'Parfait, vous pouvez continuer.':"S'il manque un point, mieux vaut reprendre la photo."}else if(t.dataset.m)S.m[t.dataset.m]=t.value;
  else if(t.id==='file'&&e.type==='change'&&t.files[0]){if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(t.files[0]);S.ck=[];draw()}};
 addEventListener('resize',paint);addEventListener('input',keep);addEventListener('change',keep);
+if(typeof DON!=='undefined')$('#credit').textContent="Photo d'exemple : "+DON.photos[EX].id+', '+DON.photos[EX].par+', ISIC 2024, licence '+DON.photos[EX].lic+'.';
 const h=window.claude?.hot;h?.snapshot?.(()=>S);
-const start=d=>{if(d&&d.a&&d.m)S={...S,...d};draw()};
+const start=d=>{if(d&&d.a&&d.m)S={...S,...d};if(S.i>LAST)S.i=LAST;draw()};
 h?.ready?h.ready(start):start(h?.data);
 }</script></body></html>
