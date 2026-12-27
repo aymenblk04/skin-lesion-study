@@ -18,7 +18,8 @@
 - [x] Apport du questionnaire, sans les deux questions à risque
 - [ ] Un seul réseau pour la photo et le questionnaire, avec le réglage corrigé : **à relancer**
 - [x] Cancers ratés par type
-- [ ] Améliorer la détection des mélanomes
+- [x] Second modèle pour le mélanome
+- [ ] Confirmer sur d'autres patients
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
 - [ ] Modèle branché dans l'appli
@@ -33,31 +34,33 @@
 
 ## Premiers résultats
 
-ResNet-50 sur les 2 298 photos de PAD-UFES-20, en validation croisée par patient.
+Sur le test d'ISIC 2024, ResNet-50 atteint une AUC de 0,911 [0,859 ; 0,949].
 
-| Modèle | AUC | Écart avec la photo |
-|---|---|---|
-| Photo seule | 0,865 [0,847 ; 0,882] | |
-| Réponses sûres | 0,843 [0,824 ; 0,863] | −0,022 [−0,045 ; +0,002] |
-| **Photo + réponses sûres** | **0,910 [0,897 ; 0,924]** | **+0,045 [+0,034 ; +0,057]** |
-| Photo + toutes les réponses | 0,939 [0,928 ; 0,950] | +0,074 [+0,061 ; +0,089] |
+Sur les 2 298 photos de PAD-UFES-20, en validation croisée par patient, le score de la photo et les réponses sont réunis par une régression logistique (`experiences/questionnaire.py`) :
 
-Sur ces données, le questionnaire améliore donc la détection. Le score de la photo et les réponses sont réunis par une régression logistique.
+| Modèle | AUC | Cancers repérés | Fausses alertes | Mélanomes ratés |
+|---|---|---|---|---|
+| Photo | 0,869 [0,850 ; 0,885] | 58,9 % | 9,8 % | 44 sur 52 |
+| Photo + réponses, sans « a grossi » ni « a changé » | 0,911 [0,897 ; 0,924] | 76,0 % | 11,2 % | 45 sur 52 |
+| **Photo + réponses, case vide = « non »** | **0,916 [0,902 ; 0,928]** | **78,3 %** | **10,3 %** | **30 sur 52** |
+| Photo + réponses, cases vides visibles | 0,941 [0,929 ; 0,952] | 85,3 % | 10,3 % | 24 sur 52 |
 
-Cancers ratés, avec une limite réglée pour environ 10 % de fausses alertes :
+Le questionnaire améliore donc la détection sur ces données : +0,047 d'AUC [+0,036 ; +0,061].
 
-| Cancer | Photo seule | Photo + réponses sûres |
-|---|---|---|
-| Mélanome | 42 sur 52 | 46 sur 52 |
-| Carcinome épidermoïde | 87 sur 192 | 66 sur 192 |
-| Carcinome basocellulaire | 319 sur 845 | 151 sur 845 |
-| **Cancers repérés** | **58,9 %** | **75,8 %**, soit +17,0 points [+13,6 ; +20,3] |
+**Le mélanome demande son propre modèle.** Ici, aucun mélanome ne saigne ni ne fait mal, à l'inverse de nombreux carcinomes. Un second modèle qui ne cherche que le mélanome, avec une alerte si l'un des deux la donne :
+
+| Fausses alertes | Un seul modèle | Deux modèles | Mélanomes repérés en plus |
+|---|---|---|---|
+| environ 10 % | 30 ratés sur 52 | 19 ratés sur 52 | +21 points [+7 ; +39] |
+| environ 19 % | 25 ratés sur 52 | 13 ratés sur 52 | +23 points [+11 ; +37] |
+
+En échange, à 10 % de fausses alertes, l'ensemble des cancers est moins bien repéré : 68,6 % au lieu de 78,3 %.
 
 À lire avec prudence :
 
-- **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Savoir seulement si ces cases sont remplies donne déjà une AUC de 0,633. Les « réponses sûres » excluent ces deux questions ; la dernière ligne les contient.
-- **Choix fait après coup.** Cette combinaison a été testée après l'échec d'un premier réseau unique (AUC 0,871), dont la partie questionnaire apprenait trop lentement. À confirmer sur d'autres patients.
-- **Mélanomes.** Le modèle en rate 46 sur 52. Il ne doit pas être présenté comme un détecteur de mélanome.
+- **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Le modèle qui voit les cases vides peut deviner le diagnostic : son score n'est pas retenu.
+- **Choix faits après coup.** Plusieurs variantes ont été comparées sur les mêmes patients. À confirmer sur d'autres.
+- **Peu de mélanomes.** 52 photos, 36 patients.
 - **Peaux foncées.** 11 images seulement parmi celles dont la couleur de peau est connue : aucune conclusion possible.
 
 ## L'analyse interactive
@@ -94,7 +97,7 @@ Maquette cliquable : ouvrir `appli/index.html`. Aucun modèle n'est encore branc
 | `tests/` | tests de `derm.py` |
 | `appli/`, `etude/` | maquette de l'appli et page d'étude |
 | `analyse/` | analyse interactive du petit réseau et graphiques |
-| `experiences/` | entraînements répétés du petit réseau, et leurs résultats |
+| `experiences/` | entraînements répétés du petit réseau, et analyse du questionnaire |
 
 ## Lancer
 

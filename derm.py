@@ -22,7 +22,7 @@ from torchvision import transforms as T
 # - sexe, tabac, antécédents : vides pour 66,5 % des lésions non malignes, jamais pour
 #   les malignes. Ces questions ne sont pas utilisées.
 # - « a grossi » et « a changé » : vides pour 32 % des malignes, contre 4 % des autres.
-#   Elles sont exclues du résultat principal, et testées à part.
+#   Exclues ici. experiences/questionnaire.py compare avec une case vide lue comme « non ».
 QUESTIONS = ["itch", "grew", "hurt", "changed", "bleed", "elevation"]
 A_RISQUE = ("grew", "changed")
 REGIONS = ["FACE", "SCALP", "NOSE", "LIP", "EAR", "NECK", "CHEST", "ABDOMEN", "BACK",
