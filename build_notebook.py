@@ -90,13 +90,15 @@ pd.DataFrame({c: sans_reponse(c).groupby(yp).mean() for c in colonnes}).T.rename
     columns={0: "sans réponse (bénin)", 1: "sans réponse (malin)"}).round(3)"""),
 md("## 3. Validation croisée par patient\n\nChaque image est prédite une fois par un modèle qui n'a jamais vu ce patient. Dans chaque pli, une partie de l'entraînement sert de validation pour choisir l'époque, calibrer les probabilités et fixer le seuil à 90 % de spécificité."),
 code("""images = d.cache_images(pad.image.tolist())
-Q = d.encode_questionnaire(pad)
-NOMS = ["Questionnaire seul", "Image seule", "Image + questionnaire"]
+# « A grossi » et « a changé » sont vides surtout chez les cas malins : le modèle pourrait
+# reconnaître un cancer au silence du patient. Le résultat principal s'en passe donc.
+Q_TOUT, Q = d.encode_questionnaire(pad), d.encode_questionnaire(pad, exclure=d.A_RISQUE)
+NOMS = ["Questionnaire seul", "Image seule", "Image + questionnaire", "Image + toutes les questions"]
 proba = {n: np.full(len(pad), np.nan) for n in NOMS}
 suspect = {n: np.zeros(len(pad), dtype=bool) for n in NOMS}
 
-def jeu_pad(i, train=False):
-    return d.LesionDataset(images, i, yp[i], Q[i], TAILLE_PAD, train)
+def jeu_pad(i, train=False, q=Q):
+    return d.LesionDataset(images, i, yp[i], q[i], TAILLE_PAD, train)
 
 def enregistre(nom, z_val, i_va, z_te, i_te):
     a, b = d.fit_calibration(z_val, yp[i_va])
@@ -110,27 +112,51 @@ for pli, (i_app, i_te) in enumerate(d.split_by_patient(pad, PLIS)):
     i_tr, i_va = i_app[a], i_app[b]
     lr = LogisticRegression(max_iter=2000).fit(Q[i_tr], yp[i_tr])
     enregistre(NOMS[0], lr.decision_function(Q[i_va]), i_va, lr.decision_function(Q[i_te]), i_te)
-    for nom, avec_q in [(NOMS[1], False), (NOMS[2], True)]:
+    for nom, avec_q, q in [(NOMS[1], False, Q), (NOMS[2], True, Q), (NOMS[3], True, Q_TOUT)]:
         print(f"Pli {pli + 1}/{PLIS} : {nom}")
         torch.manual_seed(pli)
         m = d.DermNet(ARCH, pretrained=False, use_quest=avec_q)
         m.backbone.load_state_dict(torch.load("backbone_isic.pt"))
-        va = d.loader(jeu_pad(i_va), 128)
-        d.fit(m, lambda ep: d.loader(jeu_pad(i_tr, True), BS, shuffle=True),
-              va, yp[i_va], EPOQUES_PAD, 1e-4, device)
+        va = d.loader(jeu_pad(i_va, q=q), 128)
+        d.fit(m, lambda ep: d.loader(jeu_pad(i_tr, True, q), BS, shuffle=True),
+              va, yp[i_va], EPOQUES_PAD, 1e-4, device, lr_neuf=3e-3)
         enregistre(nom, d.predict(m, va, device), i_va,
-                   d.predict(m, d.loader(jeu_pad(i_te), 128), device), i_te)"""),
+                   d.predict(m, d.loader(jeu_pad(i_te, q=q), 128), device), i_te)"""),
 md("## 4. Résultats\n\n- **AUC** : probabilité de classer une lésion maligne au-dessus d'une non maligne.\n- **Sensibilité** : part des lésions malignes signalées comme suspectes.\n- **Spécificité** : part des lésions non malignes correctement écartées.\n- **Erreur de calibration** : écart moyen entre probabilité annoncée et fréquence observée.\n\nIntervalles à 95 % entre crochets, obtenus en retirant les patients au sort."),
 code("""res = pd.DataFrame([{**d.summary(n, yp, proba[n], suspect[n], pad.patient, BOOT),
                      "erreur de calibration": round(d.calibration_error(yp, proba[n]), 3)} for n in NOMS])
 res"""),
 code("""from sklearn.metrics import roc_auc_score
-def gain(i):
-    return roc_auc_score(yp[i], proba[NOMS[2]][i]) - roc_auc_score(yp[i], proba[NOMS[1]][i])
-bas, haut = d.bootstrap(yp, pad.patient, gain, BOOT)
-g = gain(np.arange(len(pad)))
-print(f"Gain d'AUC apporté par le questionnaire : {g:+.3f} [{bas:+.3f} ; {haut:+.3f}]")
-print("Gain établi." if bas > 0 else "Perte établie." if haut < 0 else "Pas de différence établie.")"""),
+def compare(titre, a, b):
+    gain = lambda i: roc_auc_score(yp[i], proba[a][i]) - roc_auc_score(yp[i], proba[b][i])
+    bas, haut = d.bootstrap(yp, pad.patient, gain, BOOT)
+    print(f"{titre} : {gain(np.arange(len(pad))):+.3f} [{bas:+.3f} ; {haut:+.3f}]",
+          "gain établi" if bas > 0 else "perte établie" if haut < 0 else "pas de différence établie")
+compare("Apport du questionnaire (résultat principal)", NOMS[2], NOMS[1])
+compare("Ajout de « a grossi » et « a changé » (réponses manquantes à risque)", NOMS[3], NOMS[2])"""),
+code("""# Le questionnaire ajoute-t-il quelque chose au score de la photo ? Test simple, sans réentraîner :
+# une régression logistique reçoit le score de la photo et les réponses, en validation croisée par patient.
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+Q_complet = d.encode_questionnaire(pad)
+Q_propre = Q_complet.copy(); Q_propre[:, [2, 3, 6, 7]] = 0          # sans « a grossi » ni « a changé »
+silence = np.stack([sans_reponse("grew"), sans_reponse("changed")], 1).astype(float)
+p_img = np.clip(proba["Image seule"], 1e-6, 1 - 1e-6)
+z_img = np.log(p_img / (1 - p_img))[:, None]
+def croise(X):
+    p = np.zeros(len(pad))
+    for tr, te in d.split_by_patient(pad, PLIS):
+        p[te] = LogisticRegression(max_iter=5000).fit(X[tr], yp[tr]).predict_proba(X[te])[:, 1]
+    return p
+essais = {"Photo": croise(z_img), "Silence seul (grossi, changé)": croise(silence),
+          "Réponses propres": croise(Q_propre), "Toutes les réponses": croise(Q_complet),
+          "Photo + réponses propres": croise(np.hstack([z_img, Q_propre])),
+          "Photo + toutes les réponses": croise(np.hstack([z_img, Q_complet]))}
+for nom, p in essais.items():
+    f = lambda i: roc_auc_score(yp[i], p[i])
+    g = lambda i: f(i) - roc_auc_score(yp[i], essais["Photo"][i])
+    tous = np.arange(len(pad)); a, b = d.bootstrap(yp, pad.patient, f, BOOT); u, v = d.bootstrap(yp, pad.patient, g, BOOT)
+    print(f"{nom:30s} AUC {f(tous):.3f} [{a:.3f} ; {b:.3f}]   écart avec la photo {g(tous):+.3f} [{u:+.3f} ; {v:+.3f}]")"""),
 code("""# Quels cancers sont ratés ? Une liste de « ratés » par type, pour le modèle complet.
 rates = pad.assign(rate=~suspect[NOMS[2]])[yp == 1].groupby("diagnostic").rate.agg(["size", "sum"])
 print(rates.rename(columns={"size": "cas malins", "sum": "ratés"}))
@@ -145,7 +171,7 @@ if "fitspatrick" in pad:
         print(f"Peau {nom} : {len(i)} images, {len(s)} malignes, sensibilité : {sens}")"""),
 code("""fig, ax = plt.subplots(figsize=(5, 5))
 ax.plot([0, 1], [0, 1], color="0.7", lw=1, label="Calibration parfaite")
-for n, c in zip(NOMS, ["#8c6bb1", "#2b7bba", "#d9622b"]):
+for n, c in zip(NOMS, ["#8c6bb1", "#2b7bba", "#d9622b", "#e8b28f"]):
     b = np.minimum((proba[n] * 10).astype(int), 9)
     k = [j for j in range(10) if (b == j).sum() >= 10]
     ax.plot([proba[n][b == j].mean() for j in k], [yp[b == j].mean() for j in k], "o-", color=c, label=n)

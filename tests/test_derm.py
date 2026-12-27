@@ -15,6 +15,11 @@ def test_questionnaire():
     assert d.encode_questionnaire(table(itch=[False, True]))[:, :2].tolist() == [[0, 1], [1, 0]]
 
 
+def test_excluded_questions_say_nothing():
+    q = d.encode_questionnaire(table(grew=[True, "UNK"], changed=[False, "UNK"]), exclure=d.A_RISQUE)
+    assert (q[:, [2, 3, 6, 7]] == 0).all() and q[0, 0] == 1
+
+
 def test_no_patient_leak():
     rng = np.random.default_rng(0)
     df = pd.DataFrame({"patient": rng.integers(0, 80, 600).astype(str), "y": rng.integers(0, 2, 600)})

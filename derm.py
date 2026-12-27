@@ -18,10 +18,13 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms as T
 
 # ---------------------------------------------------------------- questionnaire
-# Seules les questions renseignées pour TOUTES les lésions de PAD-UFES-20 sont
-# gardées. Les autres (sexe, tabac, antécédents...) manquent surtout quand il n'y
-# a pas eu de biopsie : leur absence révélerait presque la réponse au modèle.
+# Dans PAD-UFES-20, l'absence de réponse peut trahir le diagnostic :
+# - sexe, tabac, antécédents : vides pour 66,5 % des lésions non malignes, jamais pour
+#   les malignes. Ces questions ne sont pas utilisées.
+# - « a grossi » et « a changé » : vides pour 32 % des malignes, contre 4 % des autres.
+#   Elles sont exclues du résultat principal, et testées à part.
 QUESTIONS = ["itch", "grew", "hurt", "changed", "bleed", "elevation"]
+A_RISQUE = ("grew", "changed")
 REGIONS = ["FACE", "SCALP", "NOSE", "LIP", "EAR", "NECK", "CHEST", "ABDOMEN", "BACK",
            "ARM", "FOREARM", "HAND", "THIGH", "SHIN", "FOOT"]
 MALIGNANT = {"BCC", "SCC", "MEL"}   # ACK (pré-cancer), NEV et SEK : non malins
@@ -29,12 +32,13 @@ QDIM = 2 * len(QUESTIONS) + len(REGIONS) + 2
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
 
-def encode_questionnaire(df):
-    """Un vecteur par lésion. Une question sans réponse est codée par des zéros."""
+def encode_questionnaire(df, exclure=()):
+    """Un vecteur par lésion. Une question sans réponse, ou exclue, est codée par des zéros."""
     cols = []
     for q in QUESTIONS:
         v = df[q].astype(str).str.strip().str.lower()
-        cols += [v.isin(["true", "1", "1.0"]), v.isin(["false", "0", "0.0"])]
+        garde = q not in exclure
+        cols += [garde & v.isin(["true", "1", "1.0"]), garde & v.isin(["false", "0", "0.0"])]
     region = df["region"].astype(str).str.strip().str.upper()
     cols += [region == r for r in REGIONS]
     age = pd.to_numeric(df["age"], errors="coerce")
@@ -181,10 +185,18 @@ def predict(model, dl, device):
     return torch.cat(out).numpy()
 
 
-def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0):
-    """Entraîne et garde l'époque qui a la meilleure AUC de validation."""
+def fit(model, epoch_loader, val_dl, y_val, epochs, lr, device, pos_weight=1.0, lr_neuf=None):
+    """Entraîne et garde l'époque qui a la meilleure AUC de validation.
+
+    lr : vitesse du réseau d'images, déjà entraîné. lr_neuf : vitesse des couches qui partent
+    de zéro (questionnaire et décision). À la même vitesse lente, elles n'auraient pas le temps
+    d'apprendre, et le questionnaire serait presque ignoré.
+    """
     model.to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    image = {id(p) for p in model.backbone.parameters()}
+    opt = torch.optim.AdamW([
+        {"params": list(model.backbone.parameters()), "lr": lr},
+        {"params": [p for p in model.parameters() if id(p) not in image], "lr": lr_neuf or lr}], weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
     scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(float(pos_weight), device=device))

@@ -13,7 +13,9 @@
 - [x] Données séparées par patient, modèle ResNet-50 et évaluation (`01_baseline.ipynb`)
 - [x] Cours pratique : convolution, apprentissage, Grad-CAM (`02_comprendre.ipynb`)
 - [x] Maquette de l'appli et page d'étude
-- [ ] Résultats de ResNet-50 sur PAD-UFES-20 : **en attente**
+- [x] Analyse interactive : le petit réseau tourne dans le navigateur (`analyse/`)
+- [x] Premiers résultats de ResNet-50 sur PAD-UFES-20
+- [ ] Fusion photo + questionnaire corrigée, sans les deux questions à risque : **à relancer**
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
 - [ ] Modèle branché dans l'appli
@@ -25,6 +27,29 @@
 3. Validation croisée en 5 parties, sans jamais mélanger les patients.
 4. Comparaison de trois modèles : questionnaire seul, image seule, image + questionnaire.
 5. Intervalles de confiance à 95 %, obtenus en retirant au sort les patients.
+
+## Premiers résultats
+
+ResNet-50 sur les 2 298 photos de PAD-UFES-20, en validation croisée par patient.
+
+| Modèle | AUC | Sensibilité | Spécificité |
+|---|---|---|---|
+| Questionnaire seul | 0,901 [0,885 ; 0,917] | 0,747 | 0,902 |
+| Image seule | 0,870 [0,852 ; 0,887] | 0,584 | 0,907 |
+| Image + questionnaire | 0,871 [0,852 ; 0,888] | 0,590 | 0,905 |
+
+À lire avec prudence :
+
+- **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Le score du questionnaire est peut-être surestimé.
+- **Fusion défectueuse.** Le modèle complet devrait faire au moins aussi bien que le questionnaire seul. Les couches du questionnaire apprenaient trop lentement. Le code est corrigé depuis, ces chiffres datent d'avant.
+- **Mélanomes.** Le modèle complet en rate 43 sur 52.
+- **Peaux foncées.** 11 images seulement parmi celles dont la couleur de peau est connue : aucune conclusion possible.
+
+## L'analyse interactive
+
+![Le réseau en trois dimensions](apercus/analyse.png)
+
+Ouvrir `analyse/index.html` : on change la lumière, la netteté ou la couleur d'une photo, on cache une zone, et le petit réseau recalcule son score. Les mesures répétées viennent de `experiences/petit_reseau.py` : 48 entraînements, 6 découpages des patients par réglage.
 
 ## Premier essai
 
@@ -53,6 +78,8 @@ Maquette cliquable : ouvrir `appli/index.html`. Aucun modèle n'est encore branc
 | `build_notebook.py`, `build_lesson.py` | fabriquent les deux notebooks |
 | `tests/` | tests de `derm.py` |
 | `appli/`, `etude/` | maquette de l'appli et page d'étude |
+| `analyse/` | analyse interactive du petit réseau et graphiques |
+| `experiences/` | entraînements répétés du petit réseau, et leurs résultats |
 
 ## Lancer
 
@@ -76,7 +103,7 @@ PYTHONPATH=. pytest tests
 
 ## Données et crédits
 
-Aucun jeu de données n'est inclus. `02_comprendre.ipynb` affiche quelques images d'ISIC 2024, réduites, et parfois retournées ou assombries.
+Aucun jeu de données n'est inclus. `analyse/` contient huit images d'ISIC 2024 sous licence CC-0 ou CC-BY, réduites à 64 × 64 pixels, avec leurs auteurs en bas de page. `02_comprendre.ipynb` affiche quelques images d'ISIC 2024, réduites, et parfois retournées ou assombries.
 
 - **ISIC 2024 (SLICE-3D)** : International Skin Imaging Collaboration, <https://doi.org/10.34970/2024-slice-3d>, licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Images : Hospital Clínic de Barcelona, Memorial Sloan Kettering Cancer Center, Hospital of Basel, FNQH Cairns, The University of Queensland, Melanoma Institute Australia, Monash University and Alfred Health, University of Athens Medical School, Medical University of Vienna.
 - **PAD-UFES-20** : Pacheco et al., Data in Brief, 2020, [article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321) et [données](https://data.mendeley.com/datasets/zr7vgbcyr2/1).

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Dans le réseau, lésions de la peau</title>
+<meta name="claude:search" content="Page d'analyse interactive d'un réseau de neurones qui classe des lésions de la peau. On choisit une photo, on change la lumière, la netteté ou la couleur, on cache une zone, et le réseau recalcule son score en direct dans une scène 3D de points lumineux. Expériences, graphiques, seuil à régler, déroulé de l'étude. Fond presque noir, orange et bleu.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&family=Geist:wght@400;500&family=Jost:wght@200;300;400&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<section class="station" id="reseau">
+<div class="bar"><strong>Dans le réseau</strong><nav><a href="#experiences">Expériences</a><a href="#seuil">Seuil</a><a href="#resultats">Résultats</a><a href="#etude">Étude</a><a href="../etude/index.html">Méthode</a></nav></div>
+<div class="side controls">
+<fieldset><legend>Lésion à examiner</legend><div class="photos" id="photos"></div></fieldset>
+<fieldset><legend>Changer la photo</legend><p class="mini">Score <output id="mini"></output></p>
+<label class="slide"><span>Lumière <output id="olum"></output></span><input type="range" id="lum" min="30" max="100" step="5" value="100"></label>
+<label class="slide"><span>Flou <output id="oflou"></output></span><input type="range" id="flou" min="0" max="5" step="1" value="0"></label>
+<div class="seg"><label><input type="radio" name="gris" value="0" checked><span>Couleurs</span></label><label><input type="radio" name="gris" value="1"><span>Gris</span></label></div></fieldset>
+<button class="main" id="remise">Revenir à la photo d'origine</button>
+</div>
+<div class="stage"><canvas id="scene" role="img" aria-label="Le réseau en trois dimensions : la photo à gauche, puis les cartes calculées par chacun des quatre blocs, puis les 64 parts du score"></canvas>
+<div class="intro"><h1>Que voit le réseau ?</h1><p>Un vrai réseau entraîné, recalculé ici à chaque geste.</p></div><p class="hint">Glissez pour tourner</p></div>
+<div class="side readout">
+<div><h2>Score</h2><output id="score">0</output><p id="verdict"></p><p class="vrai" id="vrai"></p></div>
+<div><h2>Ce qui fait le score</h2><canvas id="carte" width="256" height="256" tabindex="0" role="img" aria-label="La photo et la part de chacune des 64 cases dans le score. Touchez pour cacher une zone."></canvas>
+<p class="note">Touchez la photo pour cacher une zone.</p></div>
+<ul class="key"><li><i class="e"></i><span>pousse vers « malin » <b id="plus"></b></span></li><li><i class="i"></i><span>pousse vers « bénin » <b id="moins"></b></span></li><li><i></i><span>constante du réseau <b id="cst"></b></span></li></ul>
+</div>
+<div class="scope"><p>Les 314 lésions <br>du test</p><canvas id="bande" role="img" aria-label="Scores des 314 lésions du test, seuil et score de la photo actuelle"></canvas></div>
+</section>
+<main>
+<section id="experiences"><h2>Cinq expériences à essayer</h2><ol id="routes"></ol></section>
+
+<section id="seuil"><h2>Où placer la limite ?</h2><p class="lead">Le réseau donne un score, pas une réponse. C'est nous qui décidons à partir de quand il faut s'inquiéter. Déplacez la limite : on ne peut pas gagner des deux côtés.</p>
+<label class="slide large"><span>Limite <output id="olim"></output></span><input type="range" id="lim" min="-2" max="5" step="0.05"></label>
+<div class="chiffres" id="chiffres"></div>
+<div class="two"><figure><h3>Les scores des 314 lésions</h3><svg id="nuage"></svg><figcaption>À droite de la limite, la lésion est déclarée suspecte. Un point orange à gauche est un cancer raté.</figcaption></figure>
+<figure><h3>Tous les compromis possibles</h3><svg id="roc"></svg><figcaption>Chaque limite donne un point de cette courbe. L'aire en dessous est l'AUC, ici 0,877 : c'est la probabilité qu'un cancer reçoive un score plus haut qu'une lésion bénigne, tirés au hasard.</figcaption></figure></div></section>
+
+<section id="resultats"><h2>Premiers résultats sur smartphone</h2><p class="lead">ResNet-50, testé sur les 2 298 photos de PAD-UFES-20. Chaque photo est jugée par un modèle qui n'a jamais vu ce patient.</p>
+<div class="two">
+<figure><h3>Le questionnaire devance la photo, pour l'instant</h3><svg id="gres" class="bas"></svg><figcaption>AUC et intervalle à 95 %. Le troisième résultat a révélé un défaut : avec les deux informations, le modèle devrait faire au moins aussi bien que le questionnaire seul. Cette partie apprenait trop lentement. C'est corrigé dans le code, et à relancer.</figcaption></figure>
+<figure><h3>Quand le silence donne la réponse</h3><svg id="gsil" class="bas"></svg><figcaption>Part des lésions sans réponse. « Sexe » n'est jamais vide pour un cancer : un modèle pourrait tricher en regardant seulement si la case est remplie. Cette question est écartée. « A grossi » et « a changé » posent le problème inverse : le 0,901 est donc peut-être trop beau, et reste à vérifier sans elles.</figcaption></figure>
+<figure><h3>Quels cancers sont ratés ?</h3><svg id="gtyp" class="bas"></svg><figcaption>Modèle « photo et questionnaire », avant correction. Il rate 43 mélanomes sur 52, alors que c'est l'un des cancers de la peau les plus graves. L'AUC globale cachait ce problème.</figcaption></figure>
+<figure><h3>Qui est sur les photos ?</h3><svg id="gpea" class="bas"></svg><figcaption>Images dont la couleur de peau est connue. Avec 11 images de peau foncée, dont 5 cancers, on ne peut rien conclure pour ces patients. Il faut un autre jeu de données, comme DDI.</figcaption></figure>
+</div></section>
+
+<section id="mesures"><h2>Ce que le petit réseau nous apprend</h2><p class="lead">Une seule photo peut tromper. Ces graphiques portent sur des ensembles de lésions que le réseau n'a pas utilisées pour apprendre.</p>
+<div class="two">
+<figure><h3>Une mauvaise photo, combien de cancers ratés ?</h3><div class="tabs" id="tdeg"></div><svg id="gdeg"></svg><figcaption id="cdeg"></figcaption></figure>
+<figure><h3>Apprendre, époque après époque</h3><div class="tabs" id="tepo"></div><svg id="gepo"></svg><figcaption id="cepo"></figcaption></figure>
+<figure><h3>Combien d'images faut-il ?</h3><svg id="gtai"></svg><figcaption>Chaque point gris est un entraînement complet, avec un autre découpage des patients. En moyenne, l'AUC passe de 0,766 avec 53 images à 0,866 avec 943. Le dernier doublement n'apporte plus que 0,011.</figcaption></figure>
+<figure><h3>Et si on change la recette ?</h3><svg id="grec"></svg><figcaption>Six découpages par recette. Sans la couleur, l'AUC perd 0,116 en moyenne, et baisse à chaque fois. Sans retourner les images, elle perd 0,013. Mélanger les patients ne change rien de visible ici. On les sépare quand même : c'est la seule façon de mesurer ce qui se passera avec une nouvelle personne.</figcaption></figure>
+</div></section>
+
+<section id="etude"><h2>Comment l'étude est menée</h2><p class="lead">Le petit réseau de cette page a suivi ces étapes. Le grand, ResNet-50, suit le même principe avec plus d'images.</p>
+<div class="etapes">
+<div><h3>Partir des données</h3><p>ISIC 2024 : 401 059 images de 1 042 patients, dont 393 cas malins. On garde tous les cas malins et 1 179 cas bénins tirés au sort.</p><div class="barre"><span style="width:25%" class="e">393 malins</span><span style="width:75%" class="i">1 179 bénins</span></div></div>
+<div><h3>Séparer les patients</h3><p>Une même personne n'est jamais dans deux groupes. Sinon le réseau pourrait reconnaître sa peau plutôt que la maladie.</p><div class="barre"><span style="width:60%">943 pour apprendre</span><span style="width:20%">315</span><span style="width:20%">314</span></div></div>
+<div><h3>Apprendre</h3><p>Le réseau voit 32 images, se trompe, corrige un peu ses 98 049 nombres, et recommence. Les images sont retournées et éclaircies au hasard, pour qu'il ne s'attache pas à des détails.</p></div>
+<div><h3>Choisir sur la validation</h3><p>Les 315 images de validation servent à choisir la meilleure époque et la limite. La limite vise 90 % de lésions bénignes bien classées.</p></div>
+<div><h3>Mesurer sur le test</h3><p>Le résultat se lit sur les 314 images restantes. L'incertitude vient de 1 000 tirages au sort des patients du test : AUC 0,877, intervalle à 95 % <span id="ic"></span>.</p></div>
+</div>
+<div class="two tete"><figure><h3>Quels cas dans les données ?</h3><div class="tabs" id="tdon"></div><svg id="gdon"></svg><figcaption id="cdon"></figcaption></figure>
+<div class="texte"><h3>Ce qu'il reste à mesurer</h3><dl><dt>Questionnaire</dt><dd>sans les deux questions à risque</dd><dt>Photo et questionnaire</dt><dd>avec le modèle corrigé</dd><dt>Mélanomes</dt><dd>comment en rater moins</dd><dt>Peaux foncées</dt><dd>sur les 656 images de DDI</dd></dl><p>C'est l'écart entre « photo » et « photo et questionnaire », une fois ces points réglés, qui répondra à la question du projet.</p></div></div></section>
+
+<section class="notes"><div><h2>Ce qui est calculé ici</h2><p class="eq">score = b + Σ<sub>i</sub> p<sub>i</sub> , &nbsp; p<sub>i</sub> = (1/64) Σ<sub>k</sub> w<sub>k</sub> a<sub>k,i</sub></p>
+<dl><dt>a<sub>k,i</sub></dt><dd>la réponse du filtre k du dernier bloc, dans la case i de la photo (128 filtres, 8 × 8 = 64 cases)</dd><dt>w<sub>k</sub>, b</dt><dd>128 poids et une constante, appris pendant l'entraînement</dd><dt>p<sub>i</sub></dt><dd>la part de la case i. Orange si elle est positive, bleue si elle est négative</dd><dt>Une case</dt><dd>elle ne dépend pas que des 8 pixels qu'elle recouvre : les convolutions lui font aussi voir autour</dd><dt>Cadres lumineux</dt><dd>au bord de l'image, le réseau complète par des zéros, donc du noir. Certains filtres réagissent à ce faux contour</dd></dl></div>
+<div><h2>À ne pas oublier</h2><p>Ce n'est pas un outil médical. Ce petit réseau rate 24 cancers sur 78 à la limite choisie.</p><p>Il y a 25 % de cas malins ici, contre environ 0,1 % dans ISIC 2024. L'AUC se compare, mais dans la vraie vie presque toutes les alertes seraient fausses.</p><p>Les images sont des vignettes ISIC réduites à 64 × 64 pixels, pas des photos de smartphone.</p>
+<p><a href="https://github.com/aymenblk04/skin-lesion-study/tree/main/analyse">Voir le code</a></p></div></section>
+<section class="credits"><h3>Images</h3><p>Huit lésions du test, choisies par leur rang : du score le plus haut au plus bas, parmi les images sous licence CC-0 ou CC-BY. Réduites à 64 × 64 pixels. Source : The International Skin Imaging Collaboration, <a href="https://doi.org/10.34970/2024-slice-3d">SLICE-3D 2024</a>.</p><ul id="credits"></ul><p>Aymen Belkebir Mekki</p></section>
+</main>
+<script src="donnees.js"></script><script src="reseau.js"></script><script src="page.js"></script></body></html>
