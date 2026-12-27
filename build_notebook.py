@@ -157,6 +157,25 @@ for nom, p in essais.items():
     g = lambda i: f(i) - roc_auc_score(yp[i], essais["Photo"][i])
     tous = np.arange(len(pad)); a, b = d.bootstrap(yp, pad.patient, f, BOOT); u, v = d.bootstrap(yp, pad.patient, g, BOOT)
     print(f"{nom:30s} AUC {f(tous):.3f} [{a:.3f} ; {b:.3f}]   écart avec la photo {g(tous):+.3f} [{u:+.3f} ; {v:+.3f}]")"""),
+code("""# Le modèle « photo + réponses propres » rate-t-il moins de cancers, et de mélanomes ?
+# La limite est choisie sur les patients d'entraînement de chaque pli : 90 % des lésions non malignes bien classées.
+def alerte(X):
+    s = np.zeros(len(pad), dtype=bool)
+    for tr, te in d.split_by_patient(pad, PLIS):
+        m = LogisticRegression(max_iter=5000).fit(X[tr], yp[tr])
+        limite = d.threshold_at_specificity(yp[tr], m.predict_proba(X[tr])[:, 1])
+        s[te] = m.predict_proba(X[te])[:, 1] > limite
+    return s
+sorties = {"Photo": alerte(z_img), "Photo + réponses propres": alerte(np.hstack([z_img, Q_propre]))}
+for nom, s in sorties.items():
+    print(f"{nom:26s} cancers repérés {s[yp == 1].mean():.3f}   fausses alertes {s[yp == 0].mean():.3f}")
+    for t in ["MEL", "SCC", "BCC"]:
+        k = (pad.diagnostic == t).to_numpy()
+        print(f"    {t} : {int((~s[k]).sum())} ratés sur {int(k.sum())}")
+s0, s1 = sorties.values()
+ecart = lambda i: s1[i][yp[i] == 1].mean() - s0[i][yp[i] == 1].mean()
+a, b = d.bootstrap(yp, pad.patient, ecart, BOOT)
+print(f"Cancers repérés en plus : {ecart(np.arange(len(pad))):+.3f} [{a:+.3f} ; {b:+.3f}]")"""),
 code("""# Quels cancers sont ratés ? Une liste de « ratés » par type, pour le modèle complet.
 rates = pad.assign(rate=~suspect[NOMS[2]])[yp == 1].groupby("diagnostic").rate.agg(["size", "sum"])
 print(rates.rename(columns={"size": "cas malins", "sum": "ratés"}))

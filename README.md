@@ -15,7 +15,9 @@
 - [x] Maquette de l'appli et page d'étude
 - [x] Analyse interactive : le petit réseau tourne dans le navigateur (`analyse/`)
 - [x] Premiers résultats de ResNet-50 sur PAD-UFES-20
-- [ ] Fusion photo + questionnaire corrigée, sans les deux questions à risque : **à relancer**
+- [x] Apport du questionnaire, sans les deux questions à risque
+- [ ] Un seul réseau pour la photo et le questionnaire, avec le réglage corrigé : **à relancer**
+- [ ] Cancers ratés par type, avec la nouvelle combinaison
 - [ ] Comparaison avec un Vision Transformer pré-entraîné (DINOv2)
 - [ ] Performance par couleur de peau, sur DDI
 - [ ] Modèle branché dans l'appli
@@ -32,17 +34,20 @@
 
 ResNet-50 sur les 2 298 photos de PAD-UFES-20, en validation croisée par patient.
 
-| Modèle | AUC | Sensibilité | Spécificité |
-|---|---|---|---|
-| Questionnaire seul | 0,901 [0,885 ; 0,917] | 0,747 | 0,902 |
-| Image seule | 0,870 [0,852 ; 0,887] | 0,584 | 0,907 |
-| Image + questionnaire | 0,871 [0,852 ; 0,888] | 0,590 | 0,905 |
+| Modèle | AUC | Écart avec la photo |
+|---|---|---|
+| Photo seule | 0,865 [0,847 ; 0,882] | |
+| Réponses sûres | 0,843 [0,824 ; 0,863] | −0,022 [−0,045 ; +0,002] |
+| **Photo + réponses sûres** | **0,910 [0,897 ; 0,924]** | **+0,045 [+0,034 ; +0,057]** |
+| Photo + toutes les réponses | 0,939 [0,928 ; 0,950] | +0,074 [+0,061 ; +0,089] |
+
+Sur ces données, le questionnaire améliore donc la détection. Le score de la photo et les réponses sont réunis par une régression logistique.
 
 À lire avec prudence :
 
-- **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Le score du questionnaire est peut-être surestimé.
-- **Fusion défectueuse.** Le modèle complet devrait faire au moins aussi bien que le questionnaire seul. Les couches du questionnaire apprenaient trop lentement. Le code est corrigé depuis, ces chiffres datent d'avant.
-- **Mélanomes.** Le modèle complet en rate 43 sur 52.
+- **Réponses manquantes.** « A grossi » et « a changé » sont vides pour 32 % des cas malins, contre 4 % des autres. Savoir seulement si ces cases sont remplies donne déjà une AUC de 0,633. Les « réponses sûres » excluent ces deux questions ; la dernière ligne les contient.
+- **Choix fait après coup.** Cette combinaison a été testée après l'échec d'un premier réseau unique (AUC 0,871), dont la partie questionnaire apprenait trop lentement. À confirmer sur d'autres patients.
+- **Mélanomes.** Ce premier réseau en ratait 43 sur 52. À remesurer avec la nouvelle combinaison.
 - **Peaux foncées.** 11 images seulement parmi celles dont la couleur de peau est connue : aucune conclusion possible.
 
 ## L'analyse interactive
