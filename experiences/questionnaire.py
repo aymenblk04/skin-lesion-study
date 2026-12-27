@@ -1,6 +1,6 @@
 """Photo et questionnaire sur PAD-UFES-20, à partir des prédictions de 01_baseline.ipynb.
 
-Usage : python experiences/questionnaire.py metadata.csv predictions_pad.csv
+Usage : python experiences/questionnaire.py metadata.csv predictions_pad.csv [scores.csv]
 
 Les réponses vides trahissent le diagnostic. Trois façons de traiter « a grossi » et « a changé » :
 - sans : on retire les deux questions ;
@@ -87,3 +87,7 @@ if __name__ == "__main__":
         _, q, un = min(essais, key=lambda t: t[0])
         bilan(f"  Un seul modèle, réglé à {q:.0%}", un)
         print("   mélanomes repérés en plus :", ic(lambda i: deux[i][mel[i]].mean() - un[i][mel[i]].mean() if mel[i].any() else 0.0))
+
+    if len(sys.argv) > 3:      # scores de chaque photo, sans identifiant, pour les graphiques
+        pd.DataFrame({"photo": R["Photo"][0], "reponses": croise(oui)[0], "groupe": np.where(mel, "melanome", np.where(y == 1, "autre cancer", "non malin"))}
+                     ).round(4).sample(frac=1, random_state=0).to_csv(sys.argv[3], index=False)
